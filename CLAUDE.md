@@ -44,6 +44,15 @@ Every part of that is in the game. Keep it all when changing things.
 - Streets and rooms are painted once by `backdrop()` (`scenery()`, `room()`, `petRoom()`). Never paint those every frame.
 - Tests need a graphics chip: without one the 3D is slow and timings fail.
 
+## Stinky Kart (racing)
+Opened by the Race buttons on the title and pet screens: `karts` (pick a track) -> `race`. It is our own kart game: don't copy names, characters, tracks or items from other racing games.
+- Tracks: one row in `KT` per row in `LV` (road colours, roadside things, how hard each of the 8 stretches bends, hill height). All are open from the start. 3 laps, about a minute.
+- Karts drive themselves; hold a side (or arrow keys) to steer, tap the green button (or Space) to use the pick-up in `GEAR`. With no steering the kart stays on the road. Every place wins coins (`PRIZE`), so nobody loses.
+- `RIV`: each rival tries to stay a set distance ahead, shrinking to level by the end, so there is always someone to chase. Good driving wins.
+- `S.race.draw` works out the road pieces, then `paintRoad()` draws them with the graphics chip (2D shapes if there is no 3D). Many slanted shapes on the 2D canvas were very slow.
+- The skunk's back comes from `rider()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
+- Test: `python tests/race.py` runs 60 fast practice races with good, wild and hands-off drivers, then checks touch, pick-ups and the prize.
+
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
 `closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
@@ -66,18 +75,19 @@ Every part of that is in the game. Keep it all when changing things.
 | Clothes | A row in `ITEMS` (`[id, name, price]`) a 3D model in `MAKE` (`skunk3d.js`) and a flat drawing in `hat()`, `face()` or `skunkFlat()`. The closet shows 8 per tab |
 | Fur colour | A row in `ITEMS.fur`, one in `FUR` and one in `FURC` (`skunk3d.js`) |
 | House room | A row in `STEPS`, furniture in `F`, a scene in `S`. The house grid is 2 x 4 and full, and step 7 is treated as the last in `S.house` |
+| Race track | A row in `KT` to match a new `LV` row, and change the number 5 in `S.karts` and Next track |
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
 ## Known gaps
-- On a basic laptop the game runs at about 60 frames a second at tablet size and 40 to 50 at sharp phone size; speed on the family's tablet is not known yet.
+- On a basic laptop the game runs at about 60 frames a second at tablet size and 40 to 60 at sharp phone size; speed on the family's tablet is not known yet.
 - Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
 - Talk is tested with a pretend microphone only. It needs the hosted (https) copy, and some kids' browsers may block the microphone; the skunk then says so.
-- Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
+- Keyboard: arrows and Space work on the street and in races, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
 - Spoken instructions use the browser's speech and may be silent in some apps.
 
 ## Hosted copy
