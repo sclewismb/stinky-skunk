@@ -2,6 +2,8 @@
 
 A silly kids' game for phones and tablets. The game is one file, `index.html`: plain JavaScript drawing on a 2D canvas. No framework, build step or sound files. Around it: `fonts/` (Lilita One, free OFL licence), `icons/`, `manifest.webmanifest` and `sw.js` (Home Screen install and offline play).
 
+The player is Brooks. His name is the `KID` constant at the top of the script and shows on screen and in speech. The site is public, so use his first name only: no surname, age, photo or other details. The app name is also in `manifest.webmanifest`, `<title>` and `apple-mobile-web-app-title`.
+
 ## The original idea (the player's own words)
 > Stinky skunk trash eater dress up new levels items mobs house eat food take bath wash hands fought in the toilet. Take a shower because of the bath go to bed watch a video.
 
@@ -22,9 +24,16 @@ Every part of that is in the game. Keep it all when changing things.
 - Touch first. Buttons at least 44 px. It must also work with the sound off.
 - No ads, accounts, tracking, chat or real-money purchases.
 
+## The pet screen (the heart of the game)
+`title` -> `pet`: a big skunk to poke, stroke and talk to. Brooks asked for the game to feel like My Talking Tom. Borrow that style of play only, never its character, art, sounds or name.
+- `S.pet.part(p)` says what was touched (head, belly, feet, tail), `tap` picks the reaction, `m.r` is the current one and `draw` turns it into a pose for `skunk()` (`look`, `happy`, `blush`, `talk`, `ear`, `sleepy`). Five quick taps on the head or tail give a surprise.
+- Talk: `listen()` records until a pause, `repeat()` plays it back 1.5x faster. Sound stays in memory, is never saved or sent, and the microphone is on only while listening. Keep it that way.
+- Need circles: `sv.need` 0 to 1. `NEED` is how fast each drops, `FILL` what a room refills. They never empty and nothing bad happens. `visit('toilet','wash')` plays rooms, then returns to the pet without moving the level on.
+- Test: `python tests/pet.py`.
+
 ## One round of play
-`title` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
-`closet` (dress up) opens from the title and the house. The bath turns stinky on purpose: that is why the shower comes later.
+`pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
+`closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
 
 ## How the code works
 - Coordinates: the view is at least 400 wide and 700 tall in game units. `W` and `H` are the current size, `sc` the scale. Position things from `W` and `H`, not real pixels.
@@ -47,13 +56,13 @@ Every part of that is in the game. Keep it all when changing things.
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
 ## Known gaps
 - Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
-- The mini-games have no home button. Progress is kept if the page is closed.
+- Talk is tested with a pretend microphone only. It needs the hosted (https) copy, and some kids' browsers may block the microphone; the skunk then says so.
 - Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
 - Spoken instructions use the browser's speech and may be silent in some apps.
 

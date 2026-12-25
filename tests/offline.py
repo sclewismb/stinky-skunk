@@ -21,11 +21,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp,P() as p:
     c.goto(url);c.evaluate("navigator.serviceWorker.ready.then(()=>1)");c.wait_for_function("navigator.serviceWorker.controller")
     man=json.loads((ROOT/'manifest.webmanifest').read_text());ok('manifest icons exist',all((ROOT/i['src']).exists() for i in man['icons']))
     cdp=cx.new_cdp_session(c);e=cdp.send('Page.getInstallabilityErrors')['installabilityErrors'];e=[x for x in e if x['errorId']!='in-incognito'];ok(f'browser says installable {e or ""}',not e)
+    c.goto(url+'manifest.webmanifest')  # same address, but no running game to save over this
     c.evaluate("localStorage.setItem('stinky-skunk',JSON.stringify({lvl:4,coins:77,step:0,own:[],wear:{},mute:true}))")
     # another family app on the same address clears the saved copy; one online visit repairs it
-    c.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))");c.reload();c.wait_for_timeout(800)
+    c.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))");c.goto(url);c.wait_for_timeout(800)
     stop(srv);c.close();c=cx.new_page();c.on('pageerror',lambda e:er.append(str(e)));c.goto(url);c.wait_for_timeout(800)
-    ok('opens with no internet',c.title().startswith('Stinky Skunk'))
+    ok('opens with no internet','Stinky Skunk' in c.title())
     ok('font works offline',c.evaluate("[...document.fonts].some(f=>f.status==='loaded')"))
     ok('progress kept',c.evaluate("JSON.parse(localStorage.getItem('stinky-skunk')).coins")==77)
     # publish a new version while the game sits open on the title screen

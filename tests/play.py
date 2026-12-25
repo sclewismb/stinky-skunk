@@ -11,7 +11,7 @@ with P() as p:
     c.goto((ROOT/'index.html').as_uri());c.wait_for_timeout(700)
     def s(n):c.screenshot(path=str(SHOTS/f'{n}.png'))
     s('title')
-    for n in ['street','house','eat','bath','wash','toilet','shower','bed','video','win','closet']:
+    for n in ['pet','street','house','eat','bath','wash','toilet','shower','bed','video','win','closet']:
         c.evaluate("n=>{const s=__g.sv();s.step={eat:1,bath:2,wash:3,toilet:4,shower:5,bed:6,video:7}[n]||(n=='house'?4:0);if(n=='street')s.lvl=5;__g.go(n)}",n)
         c.wait_for_timeout(3600 if n=='street' else 1500)
         if n=='video': c.evaluate("__g.B.find(b=>b.main).fn()");c.wait_for_timeout(900)
@@ -31,7 +31,8 @@ with P() as p:
             if c.evaluate("__g.scene")!=n:break
             if n=='eat':
                 for x in(100,200,300):
-                    for y in(.71*760,.71*760+64):c.mouse.click(x*.975,y)
+                    for y in(.71*760,.71*760+64):
+                        if c.evaluate("__g.scene==='eat'&&!__g.S.end"):c.mouse.click(x*.975,y)
             elif n in('bath','wash','shower'):
                 c.mouse.move(60,200);c.mouse.down()
                 for y in range(170,480,18):
