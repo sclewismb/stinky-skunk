@@ -58,4 +58,6 @@ Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 
 - Spoken instructions use the browser's speech and may be silent in some apps.
 
 ## Hosted copy
-A copy is at https://claude.ai/artifact/YMPEohK4nj7Y5sCAAkYcCZ (private to its owner). Changes here do not update it. The `window.claude.hot` lines near the end of the script only matter there and do nothing elsewhere.
+The live game is https://sclewismb.github.io/stinky-skunk/ (GitHub Pages, public repo `sclewismb/stinky-skunk`, served from `main`). Pushing to `main` publishes it, so raise `CACHE` in `sw.js` first.
+
+An older copy, not used by the family, is at https://claude.ai/artifact/YMPEohK4nj7Y5sCAAkYcCZ (private to its owner). Changes here do not update it. The `window.claude.hot` lines near the end of the script only matter there and do nothing elsewhere.
