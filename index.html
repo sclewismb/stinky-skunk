@@ -3,10 +3,19 @@
 <title>Stinky Skunk: Trash Eater</title>
 <meta name="claude:search" content="A cartoon phone game about a stinky skunk. Drag to run around and eat trash, spray mobs, grab power-up items and beat levels, then go home to eat, take a bath, wash hands, fight the toilet monster, shower, go to bed and watch a video. Includes a dress-up closet with hats, glasses, outfits and fur colours. A kids arcade and dress-up game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#2b1840">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Stinky Skunk">
 <style>
+@font-face{font-family:"Lilita One";src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;background:#2b1840;overflow:hidden;overscroll-behavior:none}
-canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;outline:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 </style></head><body>
 <canvas id="c" tabindex="0" role="application" aria-label="Stinky Skunk game. Drag or use arrow keys to move, space to spray, enter to press the main button."></canvas>
 <script>
@@ -175,9 +184,10 @@ S.street={init(){const L=lv(),n=sv.lvl;q={p:{x:W/2,y:H*.6,dir:1},goal:8+Math.min
   spray(){if(q.am<1||q.intro>0||q.won)return;q.am--;const r=q.mega>0?170:100;q.cl.push({x:q.p.x,y:q.p.y+10,r,l:1.1});snd.spray();shake=calm?0:.2;
     for(const m of q.mb)if(m.diz<=0&&dist(m,q.p)<r+(m.k==='truck'?50:18)){m.hp--;m.diz=m.k==='truck'?1.6:5;sv.coins+=2;snd.coin();word(m.x,m.y-40,m.k==='truck'&&m.hp>0?'Hit!':pick(['Pee-yew!','Yuck!','Stinky!','+2']),'#d9ff5c');if(m.k==='truck'&&m.hp<1){m.gone=1;sv.coins+=15;puff(m.x,m.y,30,'#ffc928',220,12);word(m.x,m.y,'Truck beaten!')}}
     q.mb=q.mb.filter(m=>!m.gone)},
-  up(dt){const p=q.p;if(q.intro>0){q.intro-=dt;return}if(q.won){q.won-=dt;if(q.won<=0){sv.step=1;go('house')}return}
+  up(dt){for(const c of q.cl)c.l-=dt;q.cl=q.cl.filter(c=>c.l>0);
+    const p=q.p;if(q.intro>0){q.intro-=dt;return}if(q.won){q.won-=dt;if(q.won<=0){sv.step=1;go('house')}return}
     let vx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),vy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);const f=finger();if(f){vx=f.x-p.x;vy=f.y-30-p.y;if(Math.hypot(vx,vy)<8)vx=vy=0}
-    const l=Math.hypot(vx,vy);p.mv=l>0;if(l){const v=(q.fast>0?320:205)*dt/l;p.x=clamp(p.x+vx*v,30,W-30);p.y=clamp(p.y+vy*v,215,H-60);if(Math.abs(vx)>4)p.dir=vx>0?-1:1}
+    const l=Math.hypot(vx,vy);p.mv=l>0;if(l){const v=(q.fast>0?320:205)*dt/l;p.x=clamp(p.x+vx*v,30,W-30);p.y=clamp(p.y+vy*v,215,H-60);if(Math.abs(vx)>4)p.dir=vx>0?-1:1;if(q.fast>0&&Math.random()<dt*60)puff(p.x,p.y+44,1,'#fff',30,5)}
     for(const k of['fast','mega','sh','hurt','eat'])q[k]=Math.max(0,q[k]-dt);
     if(q.am<3&&(q.re+=dt)>2.6){q.am++;q.re=0}
     for(const a of q.tr){a.a=Math.min(1,a.a+dt*4);if(dist(a,p)<44){a.x=-999;q.n++;q.eat=.35;snd.eat();puff(p.x,p.y-10,6,'#ffe37a',80,5);word(p.x,p.y-80,pick(['Yum!','Munch!','Gulp!','Chomp!']));if(q.n%3===0){sv.coins++;q.am=Math.min(3,q.am+1)}}}
@@ -193,11 +203,10 @@ S.street={init(){const L=lv(),n=sv.lvl;q={p:{x:W/2,y:H*.6,dir:1},goal:8+Math.min
       if(q.hurt<=0&&dist(m,p)<(m.k==='truck'?66:38)){if(q.sh>0){m.diz=2;snd.pop();word(m.x,m.y-30,'Boing!')}else{q.hurt=1.6;snd.ouch();shake=calm?0:.3;if(q.n>0){q.n--;word(p.x,p.y-80,'Oops! -1','#ffb0b0')}else word(p.x,p.y-80,'Oops!','#ffb0b0')}}}
     if(q.n>=q.goal&&!q.mb.some(m=>m.k==='truck')){q.won=2;sv.coins+=10;snd.win();say('So full! Time to go home.');for(let i=0;i<5;i++)puff(rnd(40,W-40),rnd(200,H-200),10,pick(['#ff5c39','#ffe14d','#58cf65','#45a5ff']),160,8)}},
   draw(){const L=lv();scenery(L,190);
-    for(const c of q.cl)c.l-=.016;q.cl=q.cl.filter(c=>c.l>0);
     for(const a of q.tr)E(a.x,a.y+18,14,5,'rgba(0,0,0,.18)'),at(a.x,a.y,1.15*a.a,TRASH[a.k],a.r);
     for(const a of q.pw){g.globalAlpha=a.l<2&&(t*6%1)<.4?.3:1;const y=a.y+sin(t*4)*5;E(a.x,y,29,29,'#fff',4);at(a.x,y,1.1,POW[a.k]);g.globalAlpha=1}
     const all=[...q.mb.map(m=>({y:m.y,f:()=>{E(m.x,m.y+27,m.k==='truck'?74:24,8,'rgba(0,0,0,.18)');at(m.x,m.y+(m.k==='crow'?-12+sin(t*5)*5:0),m.k==='truck'?1:1.15,()=>MOB[m.k](m.diz>0),m.diz>0?sin(t*12)*.15:0,m.k==='truck'?m.dir:-m.dir);if(m.diz>0)for(let i=0;i<3;i++)star(m.x+cos(t*5+i*2.1)*26,m.y-42+sin(t*5+i*2.1)*7,6,'#ffe14d',2)}})),
-      {y:q.p.y+10,f:()=>{const p=q.p;E(p.x,p.y+44,30,9,'rgba(0,0,0,.2)');if(q.hurt>0&&(t*10%1)<.4)g.globalAlpha=.35;skunk(p.x,p.y,.82,{walk:p.mv,dir:p.dir,eat:q.eat>0,dizzy:q.hurt>1,up:q.won});g.globalAlpha=1;if(q.sh>0){E(p.x,p.y-5,62,66,'rgba(140,220,255,.28)',4)}if(q.fast>0&&p.mv)puff(p.x,p.y+44,1,'#fff',30,5)}}];
+      {y:q.p.y+10,f:()=>{const p=q.p;E(p.x,p.y+44,30,9,'rgba(0,0,0,.2)');if(q.hurt>0&&(t*10%1)<.4)g.globalAlpha=.35;skunk(p.x,p.y,.82,{walk:p.mv,dir:p.dir,eat:q.eat>0,dizzy:q.hurt>1,up:q.won});g.globalAlpha=1;if(q.sh>0){E(p.x,p.y-5,62,66,'rgba(140,220,255,.28)',4)}}}];
     all.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
     for(const c of q.cl){const k=1-c.l/1.1;g.globalAlpha=c.l*.6;for(let i=0;i<9;i++){const a=i*TAU/9+k;E(c.x+cos(a)*c.r*.7*Math.min(1,k*3),c.y+sin(a)*c.r*.6*Math.min(1,k*3),c.r*.42,c.r*.36,i%2?'#a8dc3a':'#d3f56a')}g.globalAlpha=1}
     top('title');R(10,56,W-20,46,23,'#fff',4);at(36,79,1,TRASH[3]);bar(60,69,W-146,q.n/q.goal,'#ff8b2b');T(Math.min(q.n,q.goal)+'/'+q.goal,W-48,80,21,K);
@@ -256,7 +265,7 @@ S.bath={init(){S.end=0;m={sp:onBody(14)};tell('Rub off the mud!')},tap(p){rub(p,
     if(finger()){const f=finger();R(f.x-26,f.y-17,52,34,10,'#ffe14d',4)}top();bar(60,64,W-120,k,'#45a5ff');tellBar()}};
 S.wash={init(){S.end=0;m={sp:Array.from({length:14},(_,i)=>{const a=rnd(0,TAU),r=Math.sqrt(Math.random())*56;return{x:W/2+(i%2?1:-1)*88+cos(a)*r*.9,y:H*.44+sin(a)*r,l:1,r:rnd(14,19)}})};tell('Scrub off the germs!')},
   tap(p){rub(p,20,.3,'#d9ffef')},drag(p){rub(p,20,.09,'#d9ffef');if(Math.random()<.3)fx.push({x:p.x,y:p.y,vx:rnd(-40,40),vy:rnd(-70,0),r:rnd(5,12),c:'#fff',l:.7,m:.9})},
-  up(dt){for(const s of m.sp){s.x+=sin(t*3+s.r*9)*.25;s.y+=cos(t*2.6+s.r*7)*.25}if(left()<=0)done('Squeaky clean paws!');endTick(dt)},
+  up(dt){for(const s of m.sp){s.x+=sin(t*3+s.r*9)*15*dt;s.y+=cos(t*2.6+s.r*7)*15*dt}if(left()<=0)done('Squeaky clean paws!');endTick(dt)},
   draw(){room('#b8e6a0','#7cc067',1);P(`M${W/2} 60 V${H*.2} `,'',34);P(`M${W/2} 60 V${H*.2}`,'',24,'#b9c8d3');for(let i=0;i<14;i++)E(W/2+sin(i*5)*9,H*.22+((t*260+i*33)%(H*.42)),5,14,'#7ecbff');
     const by=H*.64;P(`M10 ${by} H${W-10} Q${W-30} ${by+150} ${W/2+90} ${by+150} H${W/2-90} Q30 ${by+150} 10 ${by}Z`,'#fff',6);E(W/2,by+4,W/2-14,18,'#bfe9ff',5);
     const c=FUR[sv.wear.fur][0]==='rb'?'#8a6bff':FUR[sv.wear.fur][0];for(const d of[-1,1])at(W/2+d*88,H*.44,1,()=>{R(-32,30,64,150,24,c,6);for(let i=0;i<4;i++)E(-45+i*30,-52-(i%3?16:0),17,25,c,6);E(0,0,64,60,c,6);E(0,10,34,28,'#ff9fb5',4);for(let i=0;i<4;i++)E(-43+i*29,-50-(i%3?16:0),9,11,'#ff9fb5')},sin(t*2)*.03*d);
@@ -311,7 +320,7 @@ function fish(x,y,s,c){at(x,y,s,()=>{P(`M22 0 L46 ${-18+sin(t*5)*6} V${18+sin(t*
 
 /* level done */
 S.win={init(){const no=[];for(const s in ITEMS)for(const i of ITEMS[s])if(i[2]&&!sv.own.includes(i[0]))no.push([s,...i]);m={it:no.length?pick(no):null};if(m.it)sv.own.push(m.it[1]);snd.win();say('Good night! You finished the level!'+(m.it?' You got something new to wear!':''))},
-  up(){if(Math.random()<.2)puff(rnd(0,W),rnd(0,H*.5),2,pick(['#ff5c39','#ffe14d','#58cf65','#45a5ff']),60,7)},
+  up(dt){if(Math.random()<dt*12)puff(rnd(0,W),rnd(0,H*.5),2,pick(['#ff5c39','#ffe14d','#58cf65','#45a5ff']),60,7)},
   draw(){g.fillStyle='#ff7a4d';g.fillRect(0,0,W,H);for(let i=0;i<12;i++){g.save();g.translate(W/2,H*.44);g.rotate(i*TAU/12+t*.1);P('M0 0 L-70 -900 L70 -900Z','#ff9264');g.restore()}
     T('Level done!',W/2,96,50,'#ffe14d','center',12);for(let i=0;i<3;i++)star(W/2+(i-1)*76,162-(i===1?12:0),30+sin(t*4+i)*2,'#ffe14d',5);
     const w={...sv.wear};if(m.it)w[m.it[0]]=m.it[1];skunk(W/2,H*.47,1.6,{up:1,wear:w});if(m.it)T('New: '+m.it[2]+'!',W/2,H*.47+122,29,'#fff','center',8);
@@ -319,8 +328,8 @@ S.win={init(){const no=[];for(const s in ITEMS)for(const i of ITEMS[s])if(i[2]&&
 
 /* dress up */
 let back='title',tab='hat';
-S.closet={init(){m={}},draw(){g.fillStyle='#ffb8d9';g.fillRect(0,0,W,H);for(let i=0;i<W/50;i+=2){g.fillStyle='#ffa6cf';g.fillRect(i*50,0,50,H)}
-    const sy=H*.245;E(W/2,sy+86,110,20,'#e079ac',5);skunk(W/2,sy+4,1.4,{up:m.y>0});m.y=Math.max(0,(m.y||0)-.016);top();
+S.closet={init(){m={y:0}},up(dt){m.y=Math.max(0,m.y-dt)},draw(){g.fillStyle='#ffb8d9';g.fillRect(0,0,W,H);for(let i=0;i<W/50;i+=2){g.fillStyle='#ffa6cf';g.fillRect(i*50,0,50,H)}
+    const sy=H*.245;E(W/2,sy+86,110,20,'#e079ac',5);skunk(W/2,sy+4,1.4,{up:m.y>0});top();
     const y0=sy+118,tw=(W-20)/4;[['hat','Hats'],['face','Faces'],['body','Outfits'],['fur','Fur']].forEach(([k,n],i)=>btn(12+i*tw,y0,tw-4,42,n,tab===k?'#ff5c39':'#c07bdd',()=>{tab=k},19));
     const list=tab==='fur'?ITEMS.fur:[['','Nothing',0],...ITEMS[tab]],w=Math.min(W-16,560),x0=W/2-w/2,cw=w/4,gh=H-y0-58-86,ch=Math.min(130,gh/2);
     list.forEach(([k,n,c],i)=>{const x=x0+i%4*cw,y=y0+58+(i>>2)*ch,own=!c||sv.own.includes(k),on=sv.wear[tab]===k;R(x+4,y+3,cw-8,ch-8,14,on?'#fff3a0':'#fff',on?5:3);
@@ -339,6 +348,14 @@ const hot=window.claude&&window.claude.hot;
 try{hot&&hot.snapshot&&hot.snapshot(()=>sv)}catch(e){}
 try{document.fonts.load('20px "Lilita One"').catch(()=>{})}catch(e){}
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
+
+/* ---------- offline + updates (hosted copy only) ---------- */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude){
+  const sw=navigator.serviceWorker,had=!!sw.controller;
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+  // A new version is ready: show it next time the player is on the title screen, never mid-game.
+  let once;sw.addEventListener('controllerchange',()=>{if(had&&!once)once=setInterval(()=>{if(scene==='title'){clearInterval(once);save();location.reload()}},1000)});
+}
 if(location.protocol==='file:')window.__g={go,sv:()=>sv,S,get q(){return q},get m(){return m},get B(){return B},get scene(){return scene}};
 }
 </script></body></html>

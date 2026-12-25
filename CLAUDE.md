@@ -1,6 +1,6 @@
 # Stinky Skunk: Trash Eater
 
-A silly kids' game for phones and tablets. One file, `index.html`: plain JavaScript drawing on a 2D canvas. No framework, build step, image files or sound files.
+A silly kids' game for phones and tablets. The game is one file, `index.html`: plain JavaScript drawing on a 2D canvas. No framework, build step or sound files. Around it: `fonts/` (Lilita One, free OFL licence), `icons/`, `manifest.webmanifest` and `sw.js` (Home Screen install and offline play).
 
 ## The original idea (the player's own words)
 > Stinky skunk trash eater dress up new levels items mobs house eat food take bath wash hands fought in the toilet. Take a shower because of the bath go to bed watch a video.
@@ -10,6 +10,8 @@ Every part of that is in the game. Keep it all when changing things.
 ## Run and test
 - Play: open `index.html` in a browser. Use the browser's phone view for the right shape.
 - Test (needs Python): `pip install playwright`, `playwright install chromium`, then `python tests/play.py`. It plays level 1 and the whole house, and saves a picture of every screen in `tests/shots/`. Run it after each change and look at the pictures.
+- Test the installable copy: `python tests/offline.py` (offline, saved progress, updates). Run it after touching `sw.js`, the manifest, fonts or icons.
+- Publishing: raise the number in `CACHE` in `sw.js` every time, or open games won't notice the new version. A new file the game needs offline must be added to `FILES` there.
 - Opened as a local file, the page exposes `window.__g` for testing: `__g.go('toilet')` jumps to a scene, `__g.sv()` returns the live save (e.g. `__g.sv().coins = 999`). It is off when hosted.
 
 ## Rules for the game
@@ -47,14 +49,13 @@ Every part of that is in the game. Keep it all when changing things.
 ## Save data
 Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
+Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
+
 ## Known gaps
-- Tested only in Chromium at 390 x 760. Not yet tried on a real iPhone, iPad or Android phone, or in landscape.
-- The spray cloud's fade and the closet's cheer use a fixed step per frame, so they run faster on 120 Hz screens. Move them to `dt`.
+- Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
 - The mini-games have no home button. Progress is kept if the page is closed.
 - Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
-- The `Lilita One` font loads from Google Fonts. Offline it falls back to a plain font; put the font file in the project to fix that.
 - Spoken instructions use the browser's speech and may be silent in some apps.
-- Not installable yet: no icon, web app manifest or offline support.
 
 ## Hosted copy
 A copy is at https://claude.ai/artifact/YMPEohK4nj7Y5sCAAkYcCZ (private to its owner). Changes here do not update it. The `window.claude.hot` lines near the end of the script only matter there and do nothing elsewhere.
