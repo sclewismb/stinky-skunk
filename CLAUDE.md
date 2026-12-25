@@ -35,7 +35,13 @@ Every part of that is in the game. Keep it all when changing things.
 - `skunk(x,y,s,o)` in `index.html` asks `S3.shot()` for a picture of him and draws it on the 2D canvas. `still:1` keeps the picture for reuse (closet tiles).
 - Fur is many thin shells drawn by the `FURV`/`FURF` shaders; `PART` picks the markings. Poses are in `pose()`, clothes in `MAKE` (same ids as `ITEMS`).
 - `pace()` lowers his detail if a device is slow. With no WebGL, or if far too slow, `skunkFlat()` draws the old flat skunk, so new clothes need a drawing in both places.
-- Everything else (mobs, furniture, the big paws in Wash hands) is still flat. The pet's room is painted once in `petRoom()`.
+- His canvas size is set once at start (`S3.room`). Changing it mid-game causes a half-second pause.
+
+## Everything else in 3D (`props3d.js`)
+- Animals, trash, food, power-ups, furniture and the toilet monster are 3D models that are photographed once and reused. `spr(name, frame)` in `index.html` draws one at the current spot, inside `at()`. Mobs have frames 0 to 7 (moving) and 8 (dizzy).
+- Every model has a flat drawing behind it for devices without 3D (`spr(...)||flat drawing`). Keep both.
+- `warmUp()` takes the pictures one per frame on the title, pet and win screens so rooms open without a pause. Add new models to the list in `start()` or `warmLevel()`.
+- Streets and rooms are painted once by `backdrop()` (`scenery()`, `room()`, `petRoom()`). Never paint those every frame.
 - Tests need a graphics chip: without one the 3D is slow and timings fail.
 
 ## One round of play
@@ -54,9 +60,9 @@ Every part of that is in the game. Keep it all when changing things.
 | To add | Change |
 |---|---|
 | Level | A row in `LV`. `kind` picks the scenery in `scenery()`; `boss:1` adds the truck. `lv()` has the number 5 fixed in it, so change it to `LV.length` |
-| Mob | A drawing in `MOB`, then its name in a level's `mobs`. By default it chases the skunk. Special behaviour goes in `S.street.up` (see `raccoon`, `truck`) |
-| Trash | A drawing in `TRASH`. The numbers `*6` and `%6` assume six kinds |
-| Power-up | A drawing in `POW`, a label in `PNAME`, its effect in `S.street.up` |
+| Mob | A model in `props3d.js` and a flat drawing in `MOB` (same name), then its name in a level's `mobs`. By default it chases the skunk. Special behaviour goes in `S.street.up` (see `raccoon`, `truck`) |
+| Trash | A model `trashN` in `props3d.js` and a flat drawing in `TRASH`. The numbers `*6` and `%6` assume six kinds |
+| Power-up | A model in `props3d.js` and a flat drawing in `POW` (same name), a label in `PNAME`, its effect in `S.street.up` |
 | Clothes | A row in `ITEMS` (`[id, name, price]`) a 3D model in `MAKE` (`skunk3d.js`) and a flat drawing in `hat()`, `face()` or `skunkFlat()`. The closet shows 8 per tab |
 | Fur colour | A row in `ITEMS.fur`, one in `FUR` and one in `FURC` (`skunk3d.js`) |
 | House room | A row in `STEPS`, furniture in `F`, a scene in `S`. The house grid is 2 x 4 and full, and step 7 is treated as the last in `S.house` |
@@ -68,7 +74,7 @@ Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{h
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
 ## Known gaps
-- The 3D skunk runs at 45 to 60 frames a second on a basic laptop; speed on the family's tablet is not known yet.
+- On a basic laptop the game runs at about 60 frames a second at tablet size and 40 to 50 at sharp phone size; speed on the family's tablet is not known yet.
 - Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
 - Talk is tested with a pretend microphone only. It needs the hosted (https) copy, and some kids' browsers may block the microphone; the skunk then says so.
 - Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.

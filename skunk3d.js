@@ -23,7 +23,7 @@ const key = new T3.DirectionalLight('#fff1dc', 2.6); key.position.set(-.5, .8, .
 const back = new T3.DirectionalLight('#bcd4ff', 1.6); back.position.set(.7, .5, -.8); scene.add(back);
 { // a tiny pretend room, so shiny things have something to reflect
   const s = new T3.Scene(), box = (c, k, x, y, z, w, h, d) => { const m = new T3.Mesh(new T3.BoxGeometry(w, h, d), new T3.MeshBasicMaterial({ color: C(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); s.add(m); };
-  box('#c9a98a', .55, 0, 0, 0, 20, 20, 20); box('#ffffff', 7, -6, 7, 5, 6, .5, 6); box('#cfe2ff', 4, 9, 3, 2, .5, 7, 5); box('#7a5236', .5, 0, -9, 0, 19, .5, 19);
+  box('#b9bfca', .6, 0, 0, 0, 20, 20, 20); box('#ffffff', 7, -6, 7, 5, 6, .5, 6); box('#cfe2ff', 4, 9, 3, 2, .5, 7, 5); box('#8a7566', .5, 0, -9, 0, 19, .5, 19);
   const p = new T3.PMREMGenerator(R); scene.environment = p.fromScene(s, .04).texture; p.dispose();
 }
 
@@ -31,7 +31,14 @@ const back = new T3.DirectionalLight('#bcd4ff', 1.6); back.position.set(.7, .5, 
 const FURV = `
 attribute float shell; attribute vec3 comb; attribute vec2 tail; attribute float flen;
 uniform float uLen,uOpen,uT; varying vec3 vP,vN,vC,vE; varying float vH; varying vec2 vT;
-void main(){ vec3 p=position; vH=shell; vP=position; vT=tail;
+#if PART==6
+attribute vec3 tint; varying vec3 vK;
+#endif
+void main(){ vec3 p=position;
+#if PART==6
+  vK=tint;
+#endif
+  vH=shell; vP=position; vT=tail;
 #if PART==0
   float fr=smoothstep(4.,20.,p.z); p.y-=uOpen*7.5*fr*smoothstep(-17.,-25.,p.y); p.z-=uOpen*2.*fr*smoothstep(-20.,-28.,p.y);
 #endif
@@ -41,6 +48,10 @@ void main(){ vec3 p=position; vH=shell; vP=position; vT=tail;
 const FURF = `
 precision highp float;
 uniform vec3 uC,uC2,uW; uniform float uRb,uOpen,uBlush,uMud,uDen,uYaw; varying vec3 vP,vN,vC,vE; varying float vH; varying vec2 vT;
+
+#if PART==6
+varying vec3 vK;
+#endif
 vec4 hash(vec3 p){ vec4 q=vec4(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)),dot(p,vec3(57.3,98.1,331.7))); return fract(sin(q)*43758.5453); }
 float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=0.; for(int k=0;k<8;k++){ vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1)); vec3 w=mix(1.-f,f,o); a+=hash(i+o).x*w.x*w.y*w.z; } return a; }
 vec3 rainbow(float t){ t=clamp(t,0.,.999)*5.; vec3 a[6]; a[0]=vec3(1.,.09,.13);a[1]=vec3(1.,.38,.03);a[2]=vec3(1.,.74,.05);a[3]=vec3(.09,.62,.13);a[4]=vec3(.05,.35,1.);a[5]=vec3(.38,.13,1.); int i=int(t); return mix(a[i],a[i+1],smoothstep(.25,.75,fract(t))); }
@@ -65,6 +76,8 @@ void main(){
   if(uRb>.5)base=rainbow(1.-vT.x); float s=abs(vT.y+(r.x-.5)*.18); float ws=mix(.08,.25,smoothstep(.05,.5,vT.x)); base=mix(base,uW,max(smoothstep(ws+.05,ws-.05,s),smoothstep(.93,.98,vT.x+(r.y-.5)*.05)));
 #elif PART==3
   if(uRb>.5)base=rainbow(.05); base=mix(base,vec3(.86,.3,.34),smoothstep(6.6,5.2,length(p.xy-vec2(0.,-.5)))*smoothstep(.1,.5,normalize(vN).z)*.9);
+#elif PART==6
+  base=vK;
 #elif PART==4
   if(uRb>.5)base=rainbow(.55-p.y/60.);
 #else
@@ -103,15 +116,17 @@ function fur(geo, part, len, shells, o = {}) {
   for (let i = 0; i < n; i++) { p.fromBufferAttribute(geo.attributes.position, i); q.set(0, -.75, 0); if (o.comb) o.comb(p, q, i); cb.set([q.x, q.y, q.z], i * 3); fl[i] = o.len ? o.len(p, i) : 1; }
   g.setAttribute('comb', new T3.BufferAttribute(cb, 3)); g.setAttribute('flen', new T3.BufferAttribute(fl, 1));
   g.setAttribute('tail', geo.attributes.tail || new T3.BufferAttribute(new Float32Array(n * 2), 2));
-  const m = new T3.Mesh(g, new T3.ShaderMaterial({ vertexShader: FURV, fragmentShader: FURF, defines: { PART: part }, uniforms: { ...U, uLen: { value: len }, uDen: { value: o.den || 1.5 } }, alphaToCoverage: true, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneMinusSrcAlphaFactor, blendSrcAlpha: T3.OneFactor, blendDstAlpha: T3.OneMinusSrcAlphaFactor }));
-  m.renderOrder = [3, 1, 0, 2, 3, 2][part];
+  if (part === 6) { const k = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p.fromBufferAttribute(geo.attributes.position, i); const c = o.tint(p, i); k.set([c.r, c.g, c.b], i * 3); } g.setAttribute('tint', new T3.BufferAttribute(k, 3)); }
+  const m = new T3.Mesh(g, new T3.ShaderMaterial({ vertexShader: FURV, fragmentShader: FURF, defines: { PART: part }, uniforms: { ...U, ...(part === 6 ? { uMud: { value: 0 }, uRb: { value: 0 } } : {}), uLen: { value: len }, uDen: { value: o.den || 1.5 } }, alphaToCoverage: true, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneMinusSrcAlphaFactor, blendSrcAlpha: T3.OneFactor, blendDstAlpha: T3.OneMinusSrcAlphaFactor }));
+  m.renderOrder = [3, 1, 0, 2, 3, 2, 2][part];
   m.frustumCulled = false; furs.push({ g, shells }); return m;
 }
-function setShells(k) { for (const f of furs) { const n = max(5, Math.round(f.shells * k)), a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } }
+// k is the detail level. Props (fixed) are photographed once, so they always get full detail.
+function setShells(k) { for (const f of furs) { if (f.fixed && f.done) continue; f.done = 1; const n = max(5, Math.round(f.shells * (f.fixed ? 1 : k))), a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } }
 // A ball pushed into shape. fn moves each point; the poles are at front and back so faces stay smooth.
 function blob(fn, w = 56, h = 40) { const g = new T3.SphereGeometry(1, w, h); g.rotateX(PI / 2); const a = g.attributes.position, p = V(0, 0, 0); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); fn(p); a.setXYZ(i, p.x, p.y, p.z); } g.computeVertexNormals(); seam(g); return g; }
 function seam(g) { // share normals between doubled points so no line shows
-  const a = g.attributes.position, n = g.attributes.normal, m = new Map(), v = V(0, 0, 0); const k = i => [a.getX(i), a.getY(i), a.getZ(i)].map(x => Math.round(x * 50)).join();
+  const a = g.attributes.position, n = g.attributes.normal, m = new Map(), v = V(0, 0, 0); const k = i => ((Math.round(a.getX(i) * 50) + 20000) * 40000 + Math.round(a.getY(i) * 50) + 20000) * 40000 + Math.round(a.getZ(i) * 50) + 20000;
   for (let i = 0; i < a.count; i++) { const s = m.get(k(i)) || V(0, 0, 0); s.add(v.fromBufferAttribute(n, i)); m.set(k(i), s); } for (const s of m.values()) s.normalize(); for (let i = 0; i < a.count; i++) { const s = m.get(k(i)); n.setXYZ(i, s.x, s.y, s.z); } }
 const mat = (c, r = .6, m = 0, o = {}) => new T3.MeshStandardMaterial({ color: C(c), roughness: r, metalness: m, envMapIntensity: .7, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new T3.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
@@ -238,8 +253,19 @@ function pose(o, w, t) {
   feet.forEach((e, i) => { const s = i ? 1 : -1, k = walk * s; e.position.y = -53.5 + max(0, k) * 6; e.position.z = 6 + k * 5; e.rotation.x = -max(0, k) * .4; });
   tail.rotation.set(0, sin(t * 1.3) * .1, sin(t * (o.walk ? 9 : 2.6)) * (o.happy ? .1 : .055)); root.rotation.set(.05, o.yaw || 0, 0);
 }
+// Photographs any other model on its own. b is the square it fills in game units (y down); out is the canvas to draw on.
+function sprite(o, b, px, out) {
+  const need = px + 4; if (need > size) { size = need; R.setSize(size, size, false); }
+  const d = b.s / 2 / Math.tan(FOV * PI / 360), p = cam.position.clone(), n = cam.near, f = cam.far; root.visible = false; scene.add(o);
+  cam.position.set(b.x + b.s / 2, -(b.y + b.s / 2), d); cam.near = d * .5; cam.far = d * 1.6; cam.updateProjectionMatrix();
+  R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - need, need, need); R.clear(); R.setScissor(0, size - px, px, px); R.render(scene, cam);
+  scene.remove(o); root.visible = true; cam.position.copy(p); cam.near = n; cam.far = f; cam.updateProjectionMatrix();
+  out.width = out.height = px; out.getContext('2d').drawImage(cv, 0, 0, px, px, 0, 0, px, px);
+}
 return {
-  cv, BOX, get lost() { return lost; },
+  cv, BOX, sprite, kit: { T3, V, C, fur: (...a) => { const m = fur(...a); furs[furs.length - 1].fixed = 1; return m; }, blob, limb, seam, mat, mesh, group, ball, lathe, tube, ext, starShape, canvasTex, gold, steel, smooth, EYEM, MAKE, setShells: () => { for (const f of furs) if (f.fixed && !f.done) { f.done = 1; const n = f.shells, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } } }, get lost() { return lost; },
+  // Sets the canvas size once, up front: changing it later pauses the game
+  room(px) { size = max(size, Math.round(px) + 4); R.setSize(size, size, false); },
   // Draws him px wide in the corner of cv. Copy it out straight away.
   shot(o, w, t, px) { px = max(32, Math.round(px)); if (px + 4 > size) { size = px + 4; R.setSize(size, size, false); } pose(o, w, t); R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - px - 4, px + 4, px + 4); R.clear(); /* a little extra, so an older bigger picture never shows at the edge */ R.setScissor(0, size - px, px, px); R.render(scene, cam); return px; },
   get quality() { return quality; }, set quality(q) { quality = q; setShells(q); }
