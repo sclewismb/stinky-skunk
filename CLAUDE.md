@@ -1,0 +1,60 @@
+# Stinky Skunk: Trash Eater
+
+A silly kids' game for phones and tablets. One file, `index.html`: plain JavaScript drawing on a 2D canvas. No framework, build step, image files or sound files.
+
+## The original idea (the player's own words)
+> Stinky skunk trash eater dress up new levels items mobs house eat food take bath wash hands fought in the toilet. Take a shower because of the bath go to bed watch a video.
+
+Every part of that is in the game. Keep it all when changing things.
+
+## Run and test
+- Play: open `index.html` in a browser. Use the browser's phone view for the right shape.
+- Test (needs Python): `pip install playwright`, `playwright install chromium`, then `python tests/play.py`. It plays level 1 and the whole house, and saves a picture of every screen in `tests/shots/`. Run it after each change and look at the pictures.
+- Opened as a local file, the page exposes `window.__g` for testing: `__g.go('toilet')` jumps to a scene, `__g.sv()` returns the live save (e.g. `__g.sv().coins = 999`). It is off when hosted.
+
+## Rules for the game
+- For young kids: few words, big buttons, simple reading. New instructions go through `tell()` (shows and speaks) or `say()` (speaks only).
+- No losing and no game over. A bump costs one piece of trash.
+- Gross and funny, never scary or mean.
+- All characters are original. Don't add characters, logos or art from other games or shows.
+- Touch first. Buttons at least 44 px. It must also work with the sound off.
+- No ads, accounts, tracking, chat or real-money purchases.
+
+## One round of play
+`title` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
+`closet` (dress up) opens from the title and the house. The bath turns stinky on purpose: that is why the shower comes later.
+
+## How the code works
+- Coordinates: the view is at least 400 wide and 700 tall in game units. `W` and `H` are the current size, `sc` the scale. Position things from `W` and `H`, not real pixels.
+- Scenes live in `S`. Each can have `init()`, `up(dt)`, `draw()`, `tap(p)` and `drag(p)`. Switch with `go(name)`, which also saves.
+- `btn()` draws a button and makes it tappable for that frame. Pass `main` as the last argument to let Enter press it.
+- Drawing helpers: `E` ellipse, `R` rounded box, `P` SVG path, `T` text, `at` move/scale/rotate, `star`, `coin`. `K` is the dark outline colour.
+- `q` is the street level's state. `m` is the current mini-game's state.
+- `done(text)` finishes a mini-game; `endTick(dt)` then moves to the next room.
+
+## Where to add things
+| To add | Change |
+|---|---|
+| Level | A row in `LV`. `kind` picks the scenery in `scenery()`; `boss:1` adds the truck. `lv()` has the number 5 fixed in it, so change it to `LV.length` |
+| Mob | A drawing in `MOB`, then its name in a level's `mobs`. By default it chases the skunk. Special behaviour goes in `S.street.up` (see `raccoon`, `truck`) |
+| Trash | A drawing in `TRASH`. The numbers `*6` and `%6` assume six kinds |
+| Power-up | A drawing in `POW`, a label in `PNAME`, its effect in `S.street.up` |
+| Clothes | A row in `ITEMS` (`[id, name, price]`) and a drawing in `hat()`, `face()` or `skunk()`. The closet shows 8 per tab |
+| Fur colour | A row in `ITEMS.fur` and one in `FUR` |
+| House room | A row in `STEPS`, furniture in `F`, a scene in `S`. The house grid is 2 x 4 and full, and step 7 is treated as the last in `S.house` |
+| Video | A row in `VID` and a branch in `S.video.draw` |
+
+## Save data
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+
+## Known gaps
+- Tested only in Chromium at 390 x 760. Not yet tried on a real iPhone, iPad or Android phone, or in landscape.
+- The spray cloud's fade and the closet's cheer use a fixed step per frame, so they run faster on 120 Hz screens. Move them to `dt`.
+- The mini-games have no home button. Progress is kept if the page is closed.
+- Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
+- The `Lilita One` font loads from Google Fonts. Offline it falls back to a plain font; put the font file in the project to fix that.
+- Spoken instructions use the browser's speech and may be silent in some apps.
+- Not installable yet: no icon, web app manifest or offline support.
+
+## Hosted copy
+A copy is at https://claude.ai/artifact/YMPEohK4nj7Y5sCAAkYcCZ (private to its owner). Changes here do not update it. The `window.claude.hot` lines near the end of the script only matter there and do nothing elsewhere.
