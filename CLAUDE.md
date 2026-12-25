@@ -1,6 +1,6 @@
 # Stinky Skunk: Trash Eater
 
-A silly kids' game for phones and tablets. The game is one file, `index.html`: plain JavaScript drawing on a 2D canvas. No framework, build step or sound files. Around it: `fonts/` (Lilita One, free OFL licence), `icons/`, `manifest.webmanifest` and `sw.js` (Home Screen install and offline play).
+A silly kids' game for phones and tablets. The game is `index.html`: plain JavaScript drawing on a 2D canvas. The skunk himself is 3D, in `skunk3d.js`, using three.js r159 (`lib/three.min.js`, MIT; the last version that loads as a plain script). No framework, build step, model files or sound files. Around it: `fonts/` (Lilita One, free OFL licence), `icons/`, `manifest.webmanifest` and `sw.js` (Home Screen install and offline play).
 
 The player is Brooks. His name is the `KID` constant at the top of the script and shows on screen and in speech. The site is public, so use his first name only: no surname, age, photo or other details. The app name is also in `manifest.webmanifest`, `<title>` and `apple-mobile-web-app-title`.
 
@@ -31,6 +31,13 @@ Every part of that is in the game. Keep it all when changing things.
 - Need circles: `sv.need` 0 to 1. `NEED` is how fast each drops, `FILL` what a room refills. They never empty and nothing bad happens. `visit('toilet','wash')` plays rooms, then returns to the pet without moving the level on.
 - Test: `python tests/pet.py`.
 
+## The 3D skunk (`skunk3d.js`)
+- `skunk(x,y,s,o)` in `index.html` asks `S3.shot()` for a picture of him and draws it on the 2D canvas. `still:1` keeps the picture for reuse (closet tiles).
+- Fur is many thin shells drawn by the `FURV`/`FURF` shaders; `PART` picks the markings. Poses are in `pose()`, clothes in `MAKE` (same ids as `ITEMS`).
+- `pace()` lowers his detail if a device is slow. With no WebGL, or if far too slow, `skunkFlat()` draws the old flat skunk, so new clothes need a drawing in both places.
+- Everything else (mobs, furniture, the big paws in Wash hands) is still flat. The pet's room is painted once in `petRoom()`.
+- Tests need a graphics chip: without one the 3D is slow and timings fail.
+
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
 `closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
@@ -50,8 +57,8 @@ Every part of that is in the game. Keep it all when changing things.
 | Mob | A drawing in `MOB`, then its name in a level's `mobs`. By default it chases the skunk. Special behaviour goes in `S.street.up` (see `raccoon`, `truck`) |
 | Trash | A drawing in `TRASH`. The numbers `*6` and `%6` assume six kinds |
 | Power-up | A drawing in `POW`, a label in `PNAME`, its effect in `S.street.up` |
-| Clothes | A row in `ITEMS` (`[id, name, price]`) and a drawing in `hat()`, `face()` or `skunk()`. The closet shows 8 per tab |
-| Fur colour | A row in `ITEMS.fur` and one in `FUR` |
+| Clothes | A row in `ITEMS` (`[id, name, price]`) a 3D model in `MAKE` (`skunk3d.js`) and a flat drawing in `hat()`, `face()` or `skunkFlat()`. The closet shows 8 per tab |
+| Fur colour | A row in `ITEMS.fur`, one in `FUR` and one in `FURC` (`skunk3d.js`) |
 | House room | A row in `STEPS`, furniture in `F`, a scene in `S`. The house grid is 2 x 4 and full, and step 7 is treated as the last in `S.house` |
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
@@ -61,6 +68,7 @@ Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{h
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
 ## Known gaps
+- The 3D skunk runs at 45 to 60 frames a second on a basic laptop; speed on the family's tablet is not known yet.
 - Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
 - Talk is tested with a pretend microphone only. It needs the hosted (https) copy, and some kids' browsers may block the microphone; the skunk then says so.
 - Keyboard: arrows and Space work on the street, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.

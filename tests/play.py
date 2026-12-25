@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parent.parent
 SHOTS=ROOT/'tests'/'shots';SHOTS.mkdir(exist_ok=True)
 bad=[]
 with P() as p:
-    b=p.chromium.launch();c=b.new_page(viewport={'width':390,'height':760});er=[]
+    b=p.chromium.launch(args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']);c=b.new_page(viewport={'width':390,'height':760});er=[]
     c.on('pageerror',lambda e:er.append(str(e)));c.route('https://**',lambda r:r.abort())  # no network needed
     c.goto((ROOT/'index.html').as_uri());c.wait_for_timeout(700)
     def s(n):c.screenshot(path=str(SHOTS/f'{n}.png'))
@@ -16,6 +16,7 @@ with P() as p:
         c.wait_for_timeout(3600 if n=='street' else 1500)
         if n=='video': c.evaluate("__g.B.find(b=>b.main).fn()");c.wait_for_timeout(900)
         s(n)
+    c.evaluate('__g.sv().wear.hat=__g.sv().wear.face=""')
     # playthrough
     c.evaluate("()=>{__g.sv().lvl=1;__g.sv().step=0;__g.go('street')}");c.wait_for_timeout(2600)
     c.mouse.move(200,400);c.mouse.down()

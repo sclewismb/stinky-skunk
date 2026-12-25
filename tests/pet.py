@@ -10,7 +10,7 @@ def ok(n,v):
     if not v:bad.append(n)
 with P() as p:
     # Chromium's pretend microphone beeps once a second
-    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']);x=b.new_context(viewport={'width':390,'height':760});er=[]
+    b=p.chromium.launch(args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']);x=b.new_context(viewport={'width':390,'height':760});er=[]
     x.route('https://**',lambda r:r.abort())
     x.add_init_script("if(!localStorage.getItem('stinky-skunk'))localStorage.setItem('stinky-skunk',"+json.dumps(json.dumps({'lvl':3,'coins':44,'step':0,'own':['cap'],'wear':{'hat':'cap'},'mute':False}))+")")
     c=x.new_page();c.on('pageerror',lambda e:er.append(str(e)));c.goto((ROOT/'index.html').as_uri());c.wait_for_timeout(500)
@@ -35,11 +35,7 @@ with P() as p:
         c.wait_for_function("!!__g.voice",timeout=4000)
     except Exception:c.mouse.click(*bx(1))   # beeps left no gap: press Stop, which must also repeat
     c.wait_for_timeout(100);ok('says it back',g("!!__g.voice"));ok('microphone off again',g("!__g.mic"));
-    top=0
-    for _ in range(25):
-        if not g("!!__g.voice"):break
-        v=g("__g.mouth()")
-        if v>top:top=v;s('pet-talk')
+    top=g("(async()=>{let m=0;while(__g.voice){m=Math.max(m,__g.mouth());await new Promise(requestAnimationFrame)}return m})()")
     ok(f'mouth moves with the sound ({top:.2f})',top>.15)
     c.wait_for_function("!__g.voice",timeout=15000)
     g("__g.listen()");c.wait_for_timeout(400);g("__g.go('closet')");ok('leaving turns the microphone off',g("!__g.mic"));g("__g.go('pet')")
@@ -52,11 +48,12 @@ with P() as p:
         for r in rooms:
             c.wait_for_timeout(150);seen.append(g("__g.scene"))
             if r=='video':g("__g.m.v=0;__g.m.l=.1");c.wait_for_timeout(400)
-            else:g("__g.S.end=.1");c.wait_for_timeout(400)
+            else:g("__g.S.end=.1");c.wait_for_function(f"__g.scene!=='{r}'",timeout=5000);c.wait_for_timeout(100)
         ok(f'{k} circle: {seen}',seen==rooms and g("__g.scene")=='pet' and g(f"__g.sv().need.{k}")>.9 and g("__g.sv().step===0&&__g.sv().lvl===3"))
     g("__g.sv().need.nap=.1");c.wait_for_timeout(200);s('pet-sleepy')
     # a week away must not empty the circles
     g("(()=>{const v=__g.sv();for(const k in v.need)v.need[k]=1;__g.go('pet');const d=JSON.parse(localStorage.getItem('stinky-skunk'));d.seen-=7*864e5;Storage.prototype.setItem=()=>{};localStorage['stinky-skunk']=JSON.stringify(d)})()")
     c.reload();c.wait_for_timeout(300);ok('a week away: low, not empty',g("Object.values(__g.sv().need).every(v=>v>=.29&&v<.35)"))
+    ok('3D skunk in use',g('!!__g.S3'));g('__g.S3=null');g("__g.go('pet')");c.wait_for_timeout(400);s('pet-flat');ok('flat skunk still works without 3D',g("__g.scene==='pet'"))
     ok(f'no page errors {er or ""}',not er);b.close()
 sys.exit(1 if bad else 0)
