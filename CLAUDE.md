@@ -70,6 +70,14 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 - The skunk's back comes from `rider()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
 - Test: `python tests/race.py` runs 60 fast practice races with good, wild and hands-off drivers, then checks touch, pick-ups and the prize.
 
+### Two players on one tablet
+`1 player | 2 players` on the track screen sets `sv.duo`. Brooks has the left (or top) half, Dadda the right (or bottom), whichever way the tablet is held, against three rivals.
+- `r` holds what is shared (rivals, things on the road, countdown). `r.seats` has one object per player, inheriting from `r`, with that player's own `p`, `gear`, `lap`, `pl`, `end` and clothes. With one player there are no seats.
+- `seat(q, fn)` runs `fn` as that player: `r`, `W`, `H`, `KID` and `sv.wear` are swapped, `vw` is set, and `save()` waits until they are swapped back. `btn()`, `puff()` and `word()` turn half-screen positions into real ones.
+- `up()` = countdown, then `drive()` each player, `pack()` the rivals, `meet()` what each player hits. `draw()` calls `view()` for each half. `layer(i)` gives each half its own sky and road.
+- Whoever is far behind goes a little faster. A finger belongs to the half it first touched. Keys: A, D and W for Brooks, arrows and Space for Dadda.
+- Test: `python tests/race2.py`.
+
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
 `closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
@@ -96,7 +104,7 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
