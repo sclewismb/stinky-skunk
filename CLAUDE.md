@@ -36,9 +36,11 @@ Every part of that is in the game. Keep it all when changing things.
 - Off until someone taps the switch on the pet screen, and off again on tapping it, leaving that screen or leaving the app. It is never remembered as on. The button flashes slowly the whole time it is on; keep that, as the family chose it instead of showing the camera picture.
 - **Pictures must never be saved or sent.** `camera()` in `index.html` passes them to `copycat.js` (a worker on the same device), which returns a few numbers. The worker blocks every request except reading the game's own files. Keep that.
 - `camera/` is Google's MediaPipe 0.10.21, unchanged. **Do not update to 1.x: it sends usage statistics to Google.** The files are about 19 MB, so they are fetched only when the camera is first used, then kept for offline play in their own cache (`CAMERA` in `sw.js`; change its number only if those files change).
-- `camStep()` smooths the numbers into `cam`, and `o.cam` poses him in `skunk3d.js` and `blocks3d.js`. Everything is mirrored. The face is read from a zoomed-in crop of the head, so it works from far enough back to see the arms.
+- Two copies of the worker run at once, one for the body and one for the face (`camera()`, `faceHelp()`), so neither waits for the other. `camSend()` gives each a small picture: the whole view for the body, a close-up of the head for the face. If the face one can't start, arms and body still copy.
+- Running the tracking on the graphics chip was tried: about 50% quicker, but it froze the game for nearly 3 seconds while starting. Don't switch to it without solving that.
+- `camStep()` smooths the numbers into `cam`, and `o.cam` poses him in `skunk3d.js` and `blocks3d.js`. Everything is mirrored. The close-up of the head means it works from far enough back to see the arms.
 - While it is on, the game draws 30 times a second and the fluffy look gets a lighter coat, or the tracking falls behind.
-- Test: `python tests/camera.py`, with a pretend person from `tests/dummy.js`. Run it alone: it is sensitive to a busy computer. Even alone, the fluffy half fails about one run in four on a basic laptop when tracking dips below 4 looks a second, so repeat it before blaming a change.
+- Test: `python tests/camera.py`, with a pretend person from `tests/dummy.js`. Run it alone: it is sensitive to a busy computer.
 
 ## The 3D skunk (`skunk3d.js`)
 - `skunk(x,y,s,o)` in `index.html` asks `S3.shot()` for a picture of him and draws it on the 2D canvas. `still:1` keeps the picture for reuse (closet tiles).

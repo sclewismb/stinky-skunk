@@ -474,7 +474,7 @@ function micOff(){if(!mic)return;const c=mic;mic=null;try{c.pr&&(c.pr.onaudiopro
 // Off until someone turns it on, and off again on leaving the pet screen. Pictures go to copycat.js on this device, which gives back a few numbers.
 // They are never saved or sent. The tracking files are only fetched the first time it is turned on.
 let cam=null,camAt=0; // while it is on the game draws 30 times a second, which leaves room for the tracking
-function camOff(){if(!cam)return;const c=cam;cam=null;if(S3)S3.quality=GFX[gfx][1];try{c.st&&c.st.getTracks().forEach(x=>x.stop());c.v&&(c.v.srcObject=null,c.v.remove());c.w&&c.w.terminate()}catch(e){}}
+function camOff(){if(!cam)return;const c=cam;cam=null;if(S3)S3.quality=GFX[gfx][1];try{c.st&&c.st.getTracks().forEach(x=>x.stop());c.v&&(c.v.srcObject=null,c.v.remove());for(const w of[c.w,c.w2])w&&w.terminate()}catch(e){}}
 async function camera(){
   if(cam){camOff();bubble('Camera off!');return}
   micOff();setTimeout(()=>{if(cam&&S3)S3.quality=GFX[fur3()][1]});const c=cam={L:.4,R:.4,lean:0,roll:0,yaw:0,pitch:0,open:0,shut:0,smile:0,x:0,hop:0,base:0,seen:0,lost:0,on:0,sent:0,got:null},stop=(s,v)=>{if(cam!==c)return;camOff();bubble(s,4);say(v||s)};
@@ -486,12 +486,19 @@ async function camera(){
   if(cam!==c)return;
   try{c.w=new Worker('copycat.js')}catch(e){stop('I can not copy on this one!');return}
   c.w.onerror=()=>stop('I can not copy on this one!');
-  c.w.onmessage=e=>{if(cam!==c)return;const d=e.data;if(d.fail){stop('I can not copy on this one!');return}if(d.ready){c.on=1;bubble('Move! I will copy you!',4);say('Move, and I will copy you!');return}c.wait=0;c.count=(c.count||0)+1;c.got=d};
-  c.w.postMessage('start')}
+  c.w.onmessage=e=>{if(cam!==c)return;const d=e.data;if(d.ready)faceHelp(c);if(d.fail){stop('I can not copy on this one!');return}if(d.ready){c.on=1;bubble('Move! I will copy you!',4);say('Move, and I will copy you!');return}c.wait=0;c.count=(c.count||0)+1;c.got=d};
+  c.w.postMessage({start:'body'})}
+// A second helper reads the face at the same time. It starts once the first is going; without it he still copies arms and body.
+function faceHelp(c){try{const w=c.w2=new Worker('copycat.js'),off=()=>{w.terminate();c.w2=null;c.face=null;c.on2=0};w.onerror=off;w.onmessage=e=>{if(cam!==c)return;const d=e.data;if(d.fail)off();else if(d.ready)c.on2=1;else{c.wait2=0;c.faces=(c.faces||0)+1;c.face=d.face||null}};w.postMessage({start:'face'})}catch(e){}}
+// Sends one part of the camera picture, made w by h, to a helper
+function camSend(c,w,k,now,x,y,sw,sh,W1,H1){const s=c[k]||(c[k]=document.createElement('canvas'));if(s.width!==W1||s.height!==H1){s.width=W1;s.height=H1}const G=s.getContext('2d');G.fillStyle='#888';G.fillRect(0,0,W1,H1);G.drawImage(c.v,x,y,sw,sh,0,0,W1,H1);const wt=k==='cvB'?'wait':'wait2';c[wt]=1;createImageBitmap(s).then(img=>{if(cam===c&&w)w.postMessage({img,ts:now},[img]);else img.close()}).catch(()=>{c[wt]=0})}
 // Sends the next picture once the last one is done, and moves the skunk smoothly towards the newest numbers
 function camStep(dt){const c=cam;if(!c||!c.on)return;const v=c.v,now=performance.now();
-  if(!c.wait&&now-c.sent>45&&v.videoWidth){c.wait=1;c.sent=now;const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),s=c.cv||(c.cv=document.createElement('canvas')),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(s.width!==w||s.height!==h){s.width=w;s.height=h}s.getContext('2d').drawImage(v,0,0,w,h);createImageBitmap(s).then(img=>{if(cam===c)c.w.postMessage({img,ts:now},[img]);else img.close()}).catch(()=>{c.wait=0})}
-  const d=c.got||{},f=d.face,k=Math.min(1,dt*13),to=(n,x,q=k)=>{c[n]+=(x-c[n])*q};
+  if(v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,h=c.got&&c.got.head;
+    if(!c.wait&&now-c.sent>45){const q=Math.min(1,320/Math.max(vw,vh));c.sent=now;camSend(c,c.w,'cvB',now,0,0,vw,vh,Math.round(vw*q),Math.round(vh*q))}
+    // Someone standing back has a tiny face in the picture, so look at just the head, made bigger
+    if(c.on2&&!c.wait2&&now-(c.sent2||0)>170){c.sent2=now;let b=c.box;if(h){const x=h.x*vw,y=h.y*vh,z=h.s*vh;if(!b||b.all||Math.hypot(x-b.x,y-b.y)>b.s*.12||Math.abs(z/b.s-1)>.25)b={x,y,s:z}}else b={x:vw/2,y:vh/2,s:Math.max(vw,vh),all:1};c.box=b;camSend(c,c.w2,'cvF',now,b.x-b.s/2,b.y-b.s/2,b.s,b.s,256,256)}}
+  const d=c.got||{},f=c.face,k=Math.min(1,dt*13),to=(n,x,q=k)=>{c[n]+=(x-c[n])*q};
   if(d.body||f){c.lost=0;c.seen=1}else if((c.lost+=dt)>4){c.lost=-8;bubble('Where are you? Step back a bit!',3)}
   to('L',d.body&&d.armL!=null?d.armL<-1.6?Math.PI:d.armL:.3);to('R',d.body&&d.armR!=null?d.armR<-1.6?Math.PI:d.armR:.3);to('lean',d.body?clamp(d.lean,-.6,.6):0);
   to('roll',f?clamp(f.roll,-.7,.7):0);to('yaw',f?clamp(f.yaw,-1,1):0);to('pitch',f?clamp(f.pitch,-.8,.8):0);to('open',f?clamp((f.open-.06)*2.2,0,1):0,Math.min(1,dt*22));c.shut=f&&f.shut>.55;c.smile=f&&f.smile>.5;
