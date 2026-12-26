@@ -31,6 +31,15 @@ with P() as p:
     hit=c.evaluate("""()=>{const R=__g.S.race,r=__g.r,p=r.p;r.it.length=r.rk.length=0;p.d=9000;p.spin=0;r.riv.forEach((a,i)=>{a.d=9600+i*700;a.spin=0});r.gear='rocket';R.use();let h=[0,0,0,0,0];for(let i=0;i<150;i++){R.up(1/60);h=h.map((v,i)=>v||(r.riv[i].spin>0?1:0))}
       const one=h.join('');p.d=30000;r.riv.forEach(a=>{a.d=20000;a.spin=0});r.gear='rocket';R.use();for(let i=0;i<150;i++)R.up(1/60);return[one,r.rk.length,p.spin>0]}""")
     ok(hit==['10000',0,False],'rocket spins only the racer just in front, and is harmless in first place',hit)
+    q=c.evaluate("""()=>{const R=__g.S.race,r=__g.r,p=r.p,out={};const calm=()=>{r.it.length=r.rk.length=0;r.gear='';p.spin=p.boost=p.sh=0;p.sl=-1e9;p.dr=0;p.ds=0;p.x=0;p.s=0;r.riv.forEach(a=>a.d=100);p.v=1000};
+      calm();p.d=30*120-200;let top=0,air=0;for(let i=0;i<120;i++){R.up(1/60);top=Math.max(top,p.h||0);if(p.air)air++}out.jump=top>110&&air>40&&air<75&&p.h===0;
+      const h=R.held;const drift=n=>{calm();p.d=20*120*7+300;R.held=()=>p.x>150?-1:1;let b=0;R.held=()=>1;for(let i=0;i<n;i++){p.x=0;R.up(1/60)}const d=p.dr;R.held=()=>0;R.up(1/60);return[d,p.boost]};
+      const a=drift(20),b=drift(50),c=drift(90);R.held=h;out.drift=a[1]===0&&b[1]>.5&&b[1]<.8&&c[1]>1;
+      calm();p.sl=0;p.d=52*120;r.riv[0].d=p.d+300;for(let i=0;i<80&&!p.boost;i++){r.riv[0].x=p.x=0;r.riv[0].d=p.d+300;r.riv[0].spin=0;R.up(1/60)}out.slip=p.boost>.5;p.sl=0;return out}""")
+    for k,v in q.items():ok(v,{'jump':'ramps: up, over and down again','drift':'drift: nothing, small boost, big boost','slip':'slipstream gives a boost'}[k])
+    s=c.evaluate("""()=>[.6,2.5].map(at=>{__g.go('race');const R=__g.S.race,r=__g.r,h=R.held;r.load=0;R.held=()=>r.n<at?1:0;for(let i=0;i<400&&r.n>0;i++)R.up(1/60);R.held=h;return r.p.boost>1})""")
+    ok(s==[True,False],'touching on 1 gives a super start, too early does not',s)
+    c.wait_for_timeout(300);c.evaluate("__g.r.load=0;__g.r.n=0")
     n=c.evaluate("()=>{const r=__g.r;r.p.d=19200*3-100;const s=__g.sv();return s.coins}");c.wait_for_timeout(1600);q=c.evaluate('[__g.r.end>0,__g.sv().coins,__g.r.win,__g.sv().kart[0],JSON.parse(localStorage.getItem("stinky-skunk")).kart[0]]')
     ok(q[0] and q[1]>=n+q[2] and q[3]==q[4]>0,'finishing pays coins and saves the best place',q);c.screenshot(path=str(SHOTS/'race-end.png'))
     c.touchscreen.tap(195,720);c.wait_for_timeout(300);ok(c.evaluate("__g.r.end===0&&__g.scene==='race'"),'Next track starts another race')

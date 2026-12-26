@@ -38,7 +38,7 @@ Every part of that is in the game. Keep it all when changing things.
 - `camera/` is Google's MediaPipe 0.10.21, unchanged. **Do not update to 1.x: it sends usage statistics to Google.** The files are about 19 MB, so they are fetched only when the camera is first used, then kept for offline play in their own cache (`CAMERA` in `sw.js`; change its number only if those files change).
 - `camStep()` smooths the numbers into `cam`, and `o.cam` poses him in `skunk3d.js` and `blocks3d.js`. Everything is mirrored. The face is read from a zoomed-in crop of the head, so it works from far enough back to see the arms.
 - While it is on, the game draws 30 times a second and the fluffy look gets a lighter coat, or the tracking falls behind.
-- Test: `python tests/camera.py`, with a pretend person from `tests/dummy.js`. Run it alone: it is sensitive to a busy computer.
+- Test: `python tests/camera.py`, with a pretend person from `tests/dummy.js`. Run it alone: it is sensitive to a busy computer. Even alone, the fluffy half fails about one run in four on a basic laptop when tracking dips below 4 looks a second, so repeat it before blaming a change.
 
 ## The 3D skunk (`skunk3d.js`)
 - `skunk(x,y,s,o)` in `index.html` asks `S3.shot()` for a picture of him and draws it on the 2D canvas. `still:1` keeps the picture for reuse (closet tiles).
@@ -76,9 +76,13 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 - The rocket (`r.rk`, `rockets()`) chases the racer just in front, including the other player; a shield blocks it. It isn't given to whoever is in first place.
 - `bends()` works out how the road curves. Its first slope must count only the part of that stretch still ahead, or corners jerk. `python tests/smooth.py` checks this, and that no part of the skunk flashes (two block faces at the same depth).
 - `RIV`: each rival tries to stay a set distance ahead, shrinking to level by the end, so there is always someone to chase. Good driving wins.
-- For speed, the sky (`drawSky()`) and the road (`piece()`, `roadEnd()`) are separate layers under the game's canvas, in `#under`. Many slanted shapes on the 2D canvas were very slow, so keep them out of races.
+- The race world is real 3D, drawn with WebGL in its own layer under the game's canvas (`roadGL()`, `quad4()`, `roadEnd()`), above the sky layers (`drawSky()`). `view()` builds it each frame: ground, kerbs, land (`KT[i].land`), a tunnel (`tun`, `tw`), ramps and the start arch. Every corner has a distance, so near things hide far ones. Patterns (rough ground, windows, water) are in the shader in `roadGL()` and repeat every 1920 units, so keep pattern sizes that divide into that.
+- Trees, rivals and pick-ups are the photographed models standing in that world as flat cards (`card()`, through `thing()`). Your own kart, effects and anything nearer than it are drawn on the 2D canvas on top. Karts have 6 pictures, and `turn()` picks the one that fits the bend. Without WebGL the old flat drawing is used: keep both working.
+- Ramps (`RAMPS`, `hop()`) go right across the road, with coins in the air. Drifting: hold one side for 0.55 s, then let go for a boost (bigger from 1.2 s). Super start: touch while the 1 is showing. Slipstream: a second close behind someone. Each coin adds a little speed, up to 10.
+- The view leans into corners by moving the layer and turning the canvas (`r.tip`). It is off for people who ask for less motion.
+- If boosts or speeds change, check in `tests/race.py` that good drivers win most races and hands-off drivers about half.
 - `lite` (0 to 2) simplifies races on slow devices: less distance and a slightly softer picture. Touch devices start at 1. `paceRace()` raises it and it is remembered in `stinky-skunk-lite`. `steady()` evens out the time between frames.
-- The skunk's back comes from `rider()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
+- The skunk's back comes from `rider()` / `riderPic()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
 - Test: `python tests/race.py` runs 60 fast practice races with good, wild and hands-off drivers, then checks touch, pick-ups and the prize.
 
 ### Two players on one tablet

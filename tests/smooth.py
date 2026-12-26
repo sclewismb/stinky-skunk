@@ -11,6 +11,9 @@ with sync_playwright() as p:
     # Drive a whole lap in tiny steps. The road ahead may slide sideways, but never by much more than in the step before
     j = c.evaluate("""()=>[0,1,2,3,4].map(k=>{__g.trk=k;let m=0;for(const z of[900,2000,4000]){let a=null,v=null;for(let cam=0;cam<19200;cam+=6){const f=__g.bends(cam)[1],x=(f(z)-f(420))*420/z;if(a!==null){const d=x-a;if(v!==null)m=Math.max(m,Math.abs(d-v));v=d}a=x}}return +m.toFixed(2)})""")
     ok('no corner jumps on any track', max(j) < 1, j)
+    # The same on what is really drawn: where the road's left edge is on screen, 1200 ahead
+    j = c.evaluate("""()=>[1,3].map(k=>{__g.trk=k;__g.go('race');const R=__g.S.race,r=__g.r,p=r.p;r.load=0;r.n=0;p.v=1000;let a=null,v=null,m=0,seen=0;for(let i=0;i<700;i++){p.d=2000+i*8;r.tip=0;R.draw();const b=__g.RG.b;let x=null;for(let o=0;o<b.length-44;o+=44){if(b[o+10]!==16)continue;const z1=b[o+2],z2=b[o+24];if(z1<=1200&&z2>1200){const f=(1/z1-1/1200)/(1/z1-1/z2);x=(b[o]+(b[o+33]-b[o])*f)*200;break}}if(x===null){a=v=null;continue}seen++;if(a!==null){const d=x-a;if(v!==null)m=Math.max(m,Math.abs(d-v));v=d}a=x}return[+m.toFixed(2),seen]})""")
+    ok('no corner jumps in the finished picture', all(q[0] < 1 and q[1] > 500 for q in j), j)
     c.evaluate("__g.trk=0;__g.go('race')"); c.wait_for_function('__g.r.n<=0', timeout=20000); n = c.evaluate("__g.backsk.size")
     m = c.evaluate("(async()=>{const s=new Set(__g.backsk.keys()),a=performance.now();while(performance.now()-a<4000){__g.r.p.s=Math.sin((performance.now()-a)/300);__g.r.p.spin=0;await new Promise(requestAnimationFrame)}return[...__g.backsk.keys()].filter(k=>!s.has(k)).length})()")
     ok('turning uses pictures made before the start', m == 0, f'{n} ready, {m} made while driving')
