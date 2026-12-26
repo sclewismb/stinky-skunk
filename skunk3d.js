@@ -268,6 +268,8 @@ function pose(o, w, t) {
   arms.forEach((a, i) => { const s = i ? 1 : -1; let z = .5, x = -.12 + br * .02; if (o.up) { z = 2.4 + sin(t * 9 + i) * .08; x = -.1; } if (o.ear && i) { z = 2.32 + sin(t * 9) * .1; x = -.5; } if (o.walk) x = walk * s * .7; a.rotation.set(x, 0, s * z); paws[i].rotation.set(0, 0, o.up ? s * .1 : -s * .3); });
   feet.forEach((e, i) => { const s = i ? 1 : -1, k = walk * s; e.position.y = -53.5 + max(0, k) * 6; e.position.z = 6 + k * 5; e.rotation.x = -max(0, k) * .4; });
   tail.rotation.set(0, sin(t * 1.3) * .1, sin(t * (o.walk ? 9 : 2.6)) * (o.happy ? .1 : .055)); root.rotation.set(.05, o.yaw || 0, 0);
+  // Copying someone in front of the camera: arms, head and lean come from them
+  if (o.cam) { const c = o.cam; arms.forEach((a, i) => a.rotation.set(-.08, 0, (i ? 1 : -1) * min(2.6, max(-.1, i ? c.R : c.L)))); head.rotation.set(c.pitch * .5, c.yaw * .7, c.roll - c.lean * .6); root.rotation.z = c.lean * .7; }
 }
 // Photographs any other model on its own. b is the square it fills in game units (y down); out is the canvas to draw on.
 function sprite(o, b, px, out) {

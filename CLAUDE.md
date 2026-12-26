@@ -28,8 +28,17 @@ Every part of that is in the game. Keep it all when changing things.
 `title` -> `pet`: a big skunk to poke, stroke and talk to. Brooks asked for the game to feel like My Talking Tom. Borrow that style of play only, never its character, art, sounds or name.
 - `S.pet.part(p)` says what was touched (head, belly, feet, tail), `tap` picks the reaction, `m.r` is the current one and `draw` turns it into a pose for `skunk()` (`look`, `happy`, `blush`, `talk`, `ear`, `sleepy`). Five quick taps on the head or tail give a surprise.
 - Talk: `listen()` records until a pause, `repeat()` plays it back 1.5x faster. Sound stays in memory, is never saved or sent, and the microphone is on only while listening. Keep it that way.
+- Copy me: the camera switch makes him copy whoever is in front of it (arms, lean, head, mouth, eyes, side steps, jumps). See below.
 - Need circles: `sv.need` 0 to 1. `NEED` is how fast each drops, `FILL` what a room refills. They never empty and nothing bad happens. `visit('toilet','wash')` plays rooms, then returns to the pet without moving the level on.
 - Test: `python tests/pet.py`.
+
+## The camera copycat (`copycat.js`, `camera/`)
+- Off until someone taps the switch on the pet screen, and off again on tapping it, leaving that screen or leaving the app. It is never remembered as on. A small mirror shows what the camera sees while it is on.
+- **Pictures must never be saved or sent.** `camera()` in `index.html` passes them to `copycat.js` (a worker on the same device), which returns a few numbers. The worker blocks every request except reading the game's own files. Keep that.
+- `camera/` is Google's MediaPipe 0.10.21, unchanged. **Do not update to 1.x: it sends usage statistics to Google.** The files are about 19 MB, so they are fetched only when the camera is first used, then kept for offline play in their own cache (`CAMERA` in `sw.js`; change its number only if those files change).
+- `camStep()` smooths the numbers into `cam`, and `o.cam` poses him in `skunk3d.js` and `blocks3d.js`. Everything is mirrored. The face is read from a zoomed-in crop of the head, so it works from far enough back to see the arms.
+- While it is on, the game draws 30 times a second and the fluffy look gets a lighter coat, or the tracking falls behind.
+- Test: `python tests/camera.py`, with a pretend person from `tests/dummy.js`. Run it alone: it is sensitive to a busy computer.
 
 ## The 3D skunk (`skunk3d.js`)
 - `skunk(x,y,s,o)` in `index.html` asks `S3.shot()` for a picture of him and draws it on the 2D canvas. `still:1` keeps the picture for reuse (closet tiles).
@@ -64,6 +73,8 @@ The switch on the title and pet screens (`whoSwitch()`) changes who is playing: 
 Opened by the Race buttons on the title and pet screens: `karts` (pick a track) -> `race`. It is our own kart game: don't copy names, characters, tracks or items from other racing games.
 - Tracks: one row in `KT` per row in `LV` (road colours, roadside things, how hard each of the 8 stretches bends, hill height). All are open from the start. 3 laps, about a minute.
 - Karts drive themselves; hold a side (or arrow keys) to steer, tap the green button (or Space) to use the pick-up in `GEAR`. With no steering the kart stays on the road. Every place wins coins (`PRIZE`), so nobody loses.
+- The rocket (`r.rk`, `rockets()`) chases the racer just in front, including the other player; a shield blocks it. It isn't given to whoever is in first place.
+- `bends()` works out how the road curves. Its first slope must count only the part of that stretch still ahead, or corners jerk. `python tests/smooth.py` checks this, and that no part of the skunk flashes (two block faces at the same depth).
 - `RIV`: each rival tries to stay a set distance ahead, shrinking to level by the end, so there is always someone to chase. Good driving wins.
 - For speed, the sky (`drawSky()`) and the road (`piece()`, `roadEnd()`) are separate layers under the game's canvas, in `#under`. Many slanted shapes on the 2D canvas were very slow, so keep them out of races.
 - `lite` (0 to 2) simplifies races on slow devices: less distance and a slightly softer picture. Touch devices start at 1. `paceRace()` raises it and it is remembered in `stinky-skunk-lite`. `steady()` evens out the time between frames.
@@ -111,6 +122,7 @@ Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 
 ## Known gaps
 - On a basic laptop the game runs at about 60 frames a second at tablet size and 40 to 60 at sharp phone size; speed on the family's tablet is not known yet.
 - Tested only in Chromium, at phone and tablet sizes, upright and sideways. Not yet tried on a real iPhone, iPad or Android tablet.
+- The camera copycat is tested with a pretend person only, not a real one, and not on a phone or tablet.
 - Talk is tested with a pretend microphone only. It needs the hosted (https) copy, and some kids' browsers may block the microphone; the skunk then says so.
 - Keyboard: arrows and Space work on the street and in races, left/right in the shower, Enter for main buttons. The other mini-games need touch or a mouse.
 - Spoken instructions use the browser's speech and may be silent in some apps.

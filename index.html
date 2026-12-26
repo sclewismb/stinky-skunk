@@ -97,9 +97,11 @@ let S3=null;try{S3=window.Skunk3D&&Skunk3D.make()}catch(e){}
 const GFX=[[1,1,800],[.8,.8,700],[.65,.6,520],[.5,.45,400]];let gfx=0,slow=0,seen3=0,thumbs=new Map();
 // Watches the frame rate and drops the skunk's detail a step at a time until play is smooth
 let busy=0;
+// The fluffy fur is a lot of drawing, so he gets a lighter coat while the camera is on: the tracking needs the graphics chip too
+const fur3=()=>cam&&!BLK?Math.max(gfx,2):gfx;
 function pace(ms){if(busy){busy=0;return}if(!S3||!seen3||ms>1000){seen3=0;return}seen3=0;const lim=gfx>2?95:30; // only a long run of slow frames counts, not a single pause
-  slow=ms>lim?slow+Math.min(4,ms/33):Math.max(0,slow-2);if(slow>60){slow=0;if(gfx<3){gfx++;S3.quality=GFX[gfx][1]}else S3=null}}
-function skunk(x,y,s,o={}){if(!S3||S3.lost)return skunkFlat(x,y,s,o);const b=S3.BOX,w=o.wear||sv.wear,[k,,cap]=GFX[gfx],px=Math.round(Math.min(cap,b.s*s*sc*dp*k));let im=S3.cv,n=px;
+  slow=ms>lim?slow+Math.min(4,ms/33):Math.max(0,slow-2);if(slow>60){slow=0;if(gfx<3){gfx++;S3.quality=GFX[fur3()][1]}else S3=null}}
+function skunk(x,y,s,o={}){if(!S3||S3.lost)return skunkFlat(x,y,s,o);const b=S3.BOX,w=o.wear||sv.wear,[k,,cap]=GFX[fur3()],px=Math.round(Math.min(cap,b.s*s*sc*dp*k));let im=S3.cv,n=px;
   if(o.still){const id=[w.who,w.fur,w.hat,w.face,w.body,px].join();im=thumbs.get(id);if(!im){if(thumbs.size>60)thumbs.clear();im=document.createElement('canvas');im.width=im.height=px;S3.shot({look:[0,0]},w,1,px);im.getContext('2d').drawImage(S3.cv,0,0,px,px,0,0,px,px);thumbs.set(id,im)}}
   else{seen3=1;n=S3.shot(o.walk?{...o,yaw:-.5}:o,w,t,px)}
   at(x,y,s,()=>g.drawImage(im,0,0,n,n,b.x,b.y,b.s,b.s),0,o.dir||1)}
@@ -167,7 +169,7 @@ const TRASH=[
 ()=>{P('M-16 -10 Q0 -18 16 -10 L1 17Z','#ffc65c',3);P('M-16 -10 Q0 -18 16 -10','',6,'#c97a2b');E(-3,-3,3.5,3.5,'#d92b3a');E(6,-5,3,3,'#d92b3a');E(1,6,3,3,'#d92b3a')},
 ()=>{P('M-10 -15 L4 -15 L4 1 L14 6 Q16 14 8 14 L-4 12 Q-10 10 -10 0Z','#fff',3);P('M-10 -10 L4 -10 M-10 -5 L4 -5','',3,'#45a5ff');E(6,9,3,3,'#8ac34a')},
 ()=>{P('M-12 -9 L-9 15 Q0 18 9 15 L12 -9Z','#9fb3bd',3);R(-12,-13,24,6,3,'#c5d3da',3);R(-10,-1,20,8,1,'#58cf65')}];
-const POW={soda(){R(-9,-15,18,30,4,'#ff4b5c',3);P('M-8 2 Q0 -6 8 2','',4,'#fff');P('M-2 -18 L4 -18','',3)},
+const POW={rocket(){at(0,0,1,()=>{P('M-5 13 L0 23 L5 13Z','#ff9a2e',2);P('M-7 4 L-14 14 L-6 12Z','#26222e',2);P('M7 4 L14 14 L6 12Z','#26222e',2);P('M-7 13 L-7 -6 Q0 -26 7 -6 L7 13Z','#4fae3a',3);E(0,-3,3.4,3.4,'#8fd8ff',2)},.7)},soda(){R(-9,-15,18,30,4,'#ff4b5c',3);P('M-8 2 Q0 -6 8 2','',4,'#fff');P('M-2 -18 L4 -18','',3)},
   chili(){P('M-10 -10 Q8 -14 12 2 Q12 14 2 18 Q6 4 -10 -2Z','#ff3b2f',3);P('M-10 -7 Q-14 -14 -8 -18','',4,'#3a9b46')},
   lid(){E(0,2,18,9,'#a9bcc6',3);P('M-12 0 Q0 -14 12 0Z','#c5d3da',3);P('M-4 -8 Q0 -14 4 -8','',3)},
   gold(){star(0,0,18,'#ffd23b',3);star(0,0,9,'#fff3b0')}};
@@ -468,10 +470,36 @@ function roomDone(){const f=FILL[scene];if(f)fill(...f);if(scene==='eat')fill('l
 // The sound stays in memory on this device: it is never saved or sent. The microphone is only on while listening.
 let mic=null,voice=null;
 function micOff(){if(!mic)return;const c=mic;mic=null;try{c.pr&&(c.pr.onaudioprocess=null,c.pr.disconnect());c.src&&c.src.disconnect();c.st&&c.st.getTracks().forEach(x=>x.stop())}catch(e){}}
-function hush(){micOff();if(voice){try{voice.s.stop()}catch(e){}voice=null}}
+/* ---------- copy me: the skunk does what the camera sees ---------- */
+// Off until someone turns it on, and off again on leaving the pet screen. Pictures go to copycat.js on this device, which gives back a few numbers.
+// They are never saved or sent. The tracking files are only fetched the first time it is turned on.
+let cam=null,camAt=0; // while it is on the game draws 30 times a second, which leaves room for the tracking
+function camOff(){if(!cam)return;const c=cam;cam=null;if(S3)S3.quality=GFX[gfx][1];try{c.st&&c.st.getTracks().forEach(x=>x.stop());c.v&&(c.v.srcObject=null,c.v.remove());c.w&&c.w.terminate()}catch(e){}}
+async function camera(){
+  if(cam){camOff();bubble('Camera off!');return}
+  micOff();setTimeout(()=>{if(cam&&S3)S3.quality=GFX[fur3()][1]});const c=cam={L:.4,R:.4,lean:0,roll:0,yaw:0,pitch:0,open:0,shut:0,smile:0,x:0,hop:0,base:0,seen:0,lost:0,on:0,sent:0,got:null},stop=(s,v)=>{if(cam!==c)return;camOff();bubble(s,4);say(v||s)};
+  try{c.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false})}
+  catch(e){stop('I need the camera!','I can not see you. Ask a grown up to turn on the camera.');return}
+  if(cam!==c){c.st.getTracks().forEach(x=>x.stop());return}
+  c.st.getVideoTracks()[0].addEventListener('ended',()=>stop('Camera off!'));
+  const v=c.v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=c.st;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.append(v);/* some iPhones freeze a video that is not on the page */try{await v.play()}catch(e){}
+  if(cam!==c)return;
+  try{c.w=new Worker('copycat.js')}catch(e){stop('I can not copy on this one!');return}
+  c.w.onerror=()=>stop('I can not copy on this one!');
+  c.w.onmessage=e=>{if(cam!==c)return;const d=e.data;if(d.fail){stop('I can not copy on this one!');return}if(d.ready){c.on=1;bubble('Move! I will copy you!',4);say('Move, and I will copy you!');return}c.wait=0;c.count=(c.count||0)+1;c.got=d};
+  c.w.postMessage('start')}
+// Sends the next picture once the last one is done, and moves the skunk smoothly towards the newest numbers
+function camStep(dt){const c=cam;if(!c||!c.on)return;const v=c.v,now=performance.now();
+  if(!c.wait&&now-c.sent>45&&v.videoWidth){c.wait=1;c.sent=now;const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),s=c.cv||(c.cv=document.createElement('canvas')),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(s.width!==w||s.height!==h){s.width=w;s.height=h}s.getContext('2d').drawImage(v,0,0,w,h);createImageBitmap(s).then(img=>{if(cam===c)c.w.postMessage({img,ts:now},[img]);else img.close()}).catch(()=>{c.wait=0})}
+  const d=c.got||{},f=d.face,k=Math.min(1,dt*13),to=(n,x,q=k)=>{c[n]+=(x-c[n])*q};
+  if(d.body||f){c.lost=0;c.seen=1}else if((c.lost+=dt)>4){c.lost=-8;bubble('Where are you? Step back a bit!',3)}
+  to('L',d.body&&d.armL!=null?d.armL<-1.6?Math.PI:d.armL:.3);to('R',d.body&&d.armR!=null?d.armR<-1.6?Math.PI:d.armR:.3);to('lean',d.body?clamp(d.lean,-.6,.6):0);
+  to('roll',f?clamp(f.roll,-.7,.7):0);to('yaw',f?clamp(f.yaw,-1,1):0);to('pitch',f?clamp(f.pitch,-.8,.8):0);to('open',f?clamp((f.open-.06)*2.2,0,1):0,Math.min(1,dt*22));c.shut=f&&f.shut>.55;c.smile=f&&f.smile>.5;
+  if(d.body){if(!c.base)c.base=d.y;c.base+=(d.y-c.base)*Math.min(1,dt*.9);to('x',clamp((d.x-.5)*2,-1,1),Math.min(1,dt*7));to('hop',clamp((c.base-d.y)/d.w*1.6,-.35,1),Math.min(1,dt*16))}else{to('x',0);to('hop',0)}}
+function hush(){camOff();micOff();if(voice){try{voice.s.stop()}catch(e){}voice=null}}
 async function listen(){
   if(mic){const c=mic;micOff();if(c.at>=0)repeat(c);return}
-  hush();if(sv.mute){bubble('Turn my sound on!');return}
+  const keepCam=cam;cam=null;hush();cam=keepCam;if(sv.mute){bubble('Turn my sound on!');return}
   try{speechSynthesis.cancel()}catch(e){}
   const c=mic={b:[],n:0,lv:0,at:-1,q:0,on:0};
   try{c.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
@@ -528,22 +556,26 @@ S.pet={init(){free=null;m={r:'',l:0,hop:0,sq:0,n:0,last:'',ago:9,rub:0,pur:0,idl
     m.l=l},
   drag(p){const d=Math.hypot(p.x-m.px,p.y-m.py),k=this.part(p);m.px=p.x;m.py=p.y;m.idle=6;if(mic||voice||(k!=='head'&&k!=='belly'))return;m.rub+=d;
     if(m.rub>60){m.r='love';m.l=.9;m.sq=0}if(m.rub>150){m.rub=60;fill('fun',.02);fx.push({x:p.x+rnd(-20,20),y:p.y-20,vx:rnd(-20,20),vy:-70,h:1,r:rnd(.8,1.3),l:1.1,m:1.1})}},
-  up(dt){if(bub.l>0&&!mic)bub.l-=dt;if(voice){voice.t+=dt;if(voice.t>=voice.len)voice=null}
+  up(dt){camStep(dt);if(bub.l>0&&!mic)bub.l-=dt;if(voice){voice.t+=dt;if(voice.t>=voice.len)voice=null}
     m.ago+=dt;m.hop=Math.max(0,m.hop-dt);m.sq=Math.max(0,m.sq-dt);if(m.l>0&&(m.l-=dt)<=0)m.r='';if(!finger())m.rub=0;
     if(m.r==='love'&&(m.pur-=dt)<0){m.pur=.13;beep(62,.1,'triangle',52,.16)}
     const f=finger(),tx=f?clamp((f.x-W/2)/90,-1,1):sin(t*.6)*.5,ty=f?clamp((f.y-petY()+70)/110,-1,1):0;m.lx+=(tx-m.lx)*Math.min(1,dt*10);m.ly+=(ty-m.ly)*Math.min(1,dt*10);
-    if(!mic&&!voice&&!m.r&&(m.idle-=dt)<0){m.idle=rnd(6,10);const lo=this.low();if(lo)bubble(WANT[lo]);else{const a=pick(['wave','yawn','toot','hop']);m.l=1.4;m.r=a==='hop'?'giggle':a;if(a==='wave')bubble(pick(['Hi '+KID+'!','You are the best, '+KID+'!','I love you, '+KID+'!']));if(a==='hop')m.hop=.5;if(a==='toot'){m.r='oops';fart(0);bubble('Oops! Pardon me!')}}}},
-  draw(){if(!mic&&!voice)warmUp();const hr=new Date().getHours(),day=hr>6&&hr<19,cy=petY(),fl=cy+112;
+    if(!mic&&!voice&&!cam&&!m.r&&(m.idle-=dt)<0){m.idle=rnd(6,10);const lo=this.low();if(lo)bubble(WANT[lo]);else{const a=pick(['wave','yawn','toot','hop']);m.l=1.4;m.r=a==='hop'?'giggle':a;if(a==='wave')bubble(pick(['Hi '+KID+'!','You are the best, '+KID+'!','I love you, '+KID+'!']));if(a==='hop')m.hop=.5;if(a==='toot'){m.r='oops';fart(0);bubble('Oops! Pardon me!')}}}},
+  draw(){if(!mic&&!voice&&!cam)warmUp();const hr=new Date().getHours(),day=hr>6&&hr<19,cy=petY(),fl=cy+112;
     petRoom(day,fl,cy);
-    const ml=mouth(),hop=Math.sin(m.hop/.5*Math.PI)*46,sq=m.sq>0?sin(m.sq/.25*Math.PI)*.09:sin(t*2.4)*.012,r=m.r,o={look:[m.lx,m.ly]};
+    const C=cam&&cam.on&&cam.seen&&!m.r?cam:null,ml=mouth(),hop=Math.sin(m.hop/.5*Math.PI)*46+(C?Math.max(0,C.hop-.12)*75:0),sq=m.sq>0?sin(m.sq/.25*Math.PI)*.09:C&&C.hop<-.12?C.hop*-.3:sin(t*2.4)*.012,r=m.r,o={look:[m.lx,m.ly]};
     if(r==='dizzy')o.dizzy=1;if(r==='giggle')o.happy=o.up=1,o.talk=.5;if(r==='love')o.happy=o.blush=1;if(r==='proud')o.happy=o.up=1;if(r==='oops')o.talk=.35,o.blush=1;if(r==='boop')o.shut=1;if(r==='yawn')o.shut=1,o.talk=1;if(r==='wave')o.ear=1,o.happy=1;
-    if(!r&&sv.need.nap<.2)o.sleepy=1;if(mic)o.ear=1,o.look=[.6,0];if(voice)o.talk=ml;
+    if(!r&&sv.need.nap<.2)o.sleepy=1;if(mic)o.ear=1,o.look=[.6,0];if(C){o.cam=C;o.look=[C.yaw,C.pitch];o.talk=C.open;o.shut=C.shut;o.blush=C.smile;o.up=!S3&&C.L>1.9&&C.R>1.9;o.ear=!S3&&C.R>1.9&&!o.up;o.sleepy=0}if(voice)o.talk=ml;
     const low=sv.need.clean<.3;if(low)o.mud=1;if(low)for(let i=0;i<4;i++){const y=(t*34+i*37)%120;g.globalAlpha=(1-y/120)*.8;P(`M${W/2-96+i*62} ${cy-70-y} q12 -12 0 -24 q-12 -12 0 -24`,'',6,'#7aa323');g.globalAlpha=1}
     {const k=1-hop/90,q=g.createRadialGradient(0,0,8,0,0,100);q.addColorStop(0,'rgba(30,8,40,.55)');q.addColorStop(1,'rgba(30,8,40,0)');g.save();g.translate(W/2+6,cy+142);g.scale(k,k*.2);g.fillStyle=q;g.fillRect(-110,-110,220,220);g.restore()}
-    at(W/2,cy+61*PZ-hop,1,()=>{g.scale(1+sq,1-sq);skunk(0,-61*PZ,PZ,o);if(low&&!S3)for(const [x,y] of[[-22,20],[14,34],[24,-34],[-28,-40]])E(x*PZ,(y-61)*PZ,11,8,'#8a5a30',3)},voice?sin(t*9)*.03*(ml+.3):0);
+    at(W/2+(C?C.x*Math.min(70,W*.2):0),cy+61*PZ-hop,1,()=>{g.scale(1+sq,1-sq);skunk(0,-61*PZ,PZ,o);if(low&&!S3)for(const [x,y] of[[-22,20],[14,34],[24,-34],[-28,-40]])E(x*PZ,(y-61)*PZ,11,8,'#8a5a30',3)},voice?sin(t*9)*.03*(ml+.3):0);
     if(r==='dizzy')for(let i=0;i<5;i++)star(W/2+cos(t*5+i*1.26)*105,cy-165+sin(t*5+i*1.26)*20,13,'#ffe14d',3);
     const bs=mic?(mic.on?"I'm listening!":'Tap yes to talk!'):bub.l>0?bub.s:'';
     if(bs){g.font='22px "Lilita One",sans-serif';const w=Math.min(W-150,g.measureText(bs).width+34),y=cy-214;R(W/2-w/2,y-23,w,46,23,'#fff',4);P(`M${W/2-12} ${y+20} L${W/2} ${y+38} L${W/2+12} ${y+20}`,'#fff',4);g.fillStyle='#fff';g.fillRect(W/2-12,y+12,24,9);T(bs,W/2,y+1,Math.min(22,22*(w-20)/(g.measureText(bs).width||1)),K)}
+    // the camera switch, with a little mirror so it is always clear what the camera sees
+    {const x=Math.max(8,W/2-300),y=192,on=!!cam;btn(x,y,92,44,'',on?'#3fae49':'#c07bdd',camera);at(x+24,y+22,1,()=>{R(-14,-8,28,19,4,'#fff',2);R(-6,-13,12,6,2,'#fff',2);E(0,2,6,6,on?'#3fae49':'#8d86a0',2);if(!on)P('M-15 -14 L15 13','',4,'#e8323f')});T(on?'On':'Off',x+64,y+24,21,'#fff','center',6);
+      if(on){const v=cam.v,h=v&&v.videoWidth?Math.min(100,92*v.videoHeight/v.videoWidth):60;R(x,y+54,92,h,8,'#222',4);if(v&&v.videoWidth){const k=v.videoHeight/v.videoWidth>100/92?92/v.videoWidth:h/v.videoHeight,sw=92/k,sh=h/k;g.save();g.beginPath();g.roundRect(x+2,y+56,88,h-4,6);g.clip();g.translate(x+92,y+54);g.scale(-1,1);g.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,92,h);g.restore()}
+        if(!cam.on)T('Loading'+'...'.slice(0,1+(t*2|0)%3),x+46,y+54+h/2,17,'#fff','center',5)}else T('Copy me',x+46,y+60,17,'#fff','center',5)}
     top();whoSwitch();const w=Math.min(W-16,560),x0=W/2-w/2,bw=(w-24)/4,by=H-186;
     btn(x0,by,bw,60,'Dress up','#9b4fe0',()=>{back='pet';go('closet')},18);
     btn(x0+bw+8,by,bw,60,mic?'Stop':'Talk',mic?'#e8323f':'#2f8cff',listen,25);if(mic&&mic.on)bar(x0+bw+18,by-26,bw-20,Math.min(1,mic.lv*7),'#ff5c39');
@@ -568,15 +600,18 @@ if(BLK)[{road:'#5b5d5e',road2:'#555758',a:'#8d908c',b:'#e4e4dc'},{road:'#8a6440'
 // Each rival tries to be this far ahead at the start, shrinking to level at the end: someone to chase all race, and a close finish
 const RIV=[['raccoon','#e8453c',2000],['dog','#2f8cff',1550],['crow','#ffb51a',1150],['crab','#35c0c8',750],['snowman','#a35cf0',400]];
 const SIDE={post:[2,.6],can:[1.7,.5],tree:[3.1,1],palm:[2.9,.9],pine:[2.8,.9],pile:[2.6,1.2],signL:[2,.8],signR:[2,.8]};
-const GEAR={soda:'Fast fizz!',chili:'Stink blast!',lid:'Shield!',banana:'Peel drop!'};
+const GEAR={soda:'Fast fizz!',chili:'Stink blast!',lid:'Shield!',banana:'Peel drop!',rocket:'Rocket!'};
 let r,trk=0;
 const bend=s=>{s=wrap(s,KN);return KT[trk].c[s/20|0]*sin(s%20/20*Math.PI)},hill=z=>{const a=z/LAP*TAU;return KT[trk].h*(sin(a*2)+.4*sin(a*5))};
+// How far sideways the road is at each distance ahead of cam. The first slope counts only the part of its stretch still ahead: without that, corners jump at every new stretch.
+const bends=cam=>{const b0=Math.floor(cam/SEG),X=[],Z=[];let dx=-bend(b0)*(cam/SEG-b0),x=0;for(let n=0;n<=FAR+1;n++){Z[n]=n*SEG-(cam-b0*SEG);X[n]=x;dx+=bend(b0+n);x+=dx}
+  return[Z,z=>{const f=clamp((z-Z[0])/SEG,0,FAR),n=f|0;return X[n]+(X[n+1]-X[n])*(f-n)}]};
 const flatKart=c=>{for(const x of[-42,42])R(x-9,24,18,28,5,K);R(-36,20,72,26,9,c,4);R(-20,-4,40,34,8,'#2f2b3a',4);R(-42,38,84,9,4,'#c5d3da',3)};
 const flatSide=n=>{if(n==='can')R(-18,-40,36,40,5,'#ffc928',3),R(-22,-46,44,8,4,'#a9bcc6',3);else if(n==='post')R(-3,-110,6,110,2,'#3a3550'),E(0,-114,11,11,'#ffe9a0',3);else if(n==='pile')E(0,-14,50,30,'#7b4a5e',4);
   else if(n[0]==='s')R(-3,-40,6,40,1,'#8b98a5'),R(-38,-84,76,46,8,'#7a3fd0',4),T(n==='signL'?'<<':'>>',0,-60,38,'#ffe14d');else R(-5,-44,10,44,2,'#8a5a30',3),n==='pine'?P('M0 -124 L38 -34 H-38Z','#2c7a4c',4):E(0,-76,42,n==='palm'?16:40,'#3f9e4d',4)};
 const icon=k=>k==='banana'?TRASH[2]():POW[k]();
 const drivers=()=>{const a=sv.wear,b=sv.other||{hat:'',face:'',body:'',fur:'black',who:a.who==='dadda'?'brooks':'dadda'};return a.who==='dadda'?[b,a]:[a,b]};
-function kartPics(i){if(!S3||!M3)return;backsk.clear();const who=sv.duo?drivers():[sv.wear];for(const d of who)for(let a=0;a<8;a++)warm.push(['do',()=>{const T0=t,w0=sv.wear;sv.wear=d;g.save();g.translate(-9999,0);t=(a+.5)/8*TAU/2.6;for(const u of[0,1])for(const l of a%2?[0]:[0,-1,1])rider(l,u,0);rider(0,0,(a+1)/12*TAU);t=T0;sv.wear=w0;g.restore()}]);const n=new Set([...KT[i].side,'signL','signR','can']);for(const s of n)warm.push(['spr',[s,0],s==='can'?1.6:SIDE[s][0]*.65]);for(const k of[...who.map(d=>d.who==='dadda'?'dadda':'skunk'),...RIV.map(a=>a[0])])for(let f=3;f>=0;f--)warm.push(['spr',['k-'+k,f],1.25]);for(const k of['soda','chili','lid'])warm.push(['spr',[k,0],1.9]);warm.push(['spr',['trash2',0],1.9],['spr',['coin',0],1.6])}
+function kartPics(i){if(!S3||!M3)return;backsk.clear();const who=sv.duo?drivers():[sv.wear];for(const d of who)for(let a=0;a<8;a++)warm.push(['do',()=>{const T0=t,w0=sv.wear;sv.wear=d;g.save();g.translate(-9999,0);t=(a+.5)/8*TAU/2.6;for(const u of[0,1])for(const l of[0,-1,1])rider(l,u,0);rider(0,0,(a+1)/12*TAU);t=T0;sv.wear=w0;g.restore()}]);const n=new Set([...KT[i].side,'signL','signR','can']);for(const s of n)warm.push(['spr',[s,0],s==='can'?1.6:SIDE[s][0]*.65]);for(const k of[...who.map(d=>d.who==='dadda'?'dadda':'skunk'),...RIV.map(a=>a[0])])for(let f=3;f>=0;f--)warm.push(['spr',['k-'+k,f],1.25]);for(const k of['soda','chili','lid','rocket'])warm.push(['spr',[k,0],1.9]);warm.push(['spr',['rocketb',0],2.2]);warm.push(['spr',['trash2',0],1.9],['spr',['coin',0],1.6])}
 
 // Paints the road's four-cornered pieces with the graphics chip in one go: many slanted shapes are slow on a 2D canvas.
 function roadGL(){let G=null;try{const c=document.createElement('canvas'),x=S3&&c.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});if(x){const p=x.createProgram();for(const [k,src] of[[x.VERTEX_SHADER,'attribute vec2 a;attribute vec4 b;varying vec4 c;void main(){c=b;gl_Position=vec4(a,0.,1.);}'],[x.FRAGMENT_SHADER,'precision mediump float;varying vec4 c;void main(){gl_FragColor=vec4(c.rgb*c.a,c.a);}']]){const h=x.createShader(k);x.shaderSource(h,src);x.compileShader(h);x.attachShader(p,h)}
@@ -601,8 +636,8 @@ function shadow(x,y,a,b){if(!shade){shade=document.createElement('canvas');shade
 
 // The skunk from behind. He hardly changes in a race, so each pose is photographed once and reused (drawing him live is the slowest thing in the game).
 const backsk=new Map();
-function rider(lean,up,spin,z=.72){if(!S3||S3.lost)return skunk(0,-10,z,{up,dizzy:spin>0});const b=S3.BOX,w=sv.wear,ph=spin>0?0:Math.floor(t*2.6/TAU*8)%8,sp=Math.round(spin/TAU*12)%12,l=spin>0?0:Math.round(lean*2),id=[w.who,w.fur,w.hat,w.face,w.body,ph,sp,l,up?1:0].join(),px=Math.round(Math.min(600,b.s*z*sc*dp));let c=backsk.get(id);
-  if(!c){busy=1;c=document.createElement('canvas');c.width=c.height=px;S3.shot({yaw:Math.PI+sp/12*TAU-l*.15,up},w,(ph+.5)/8*TAU/2.6,px);c.getContext('2d').drawImage(S3.cv,0,0,px,px,0,0,px,px);backsk.set(id,c);fast(backsk,id,c)}
+function rider(lean,up,spin,z=.72){if(!S3||S3.lost)return skunk(0,-10,z,{up,dizzy:spin>0});const b=S3.BOX,w=sv.wear,ph=spin>0?0:Math.floor(t*2.6/TAU*8)%8,sp=Math.round(spin/TAU*12)%12,l=spin>0?0:lean>.4?1:lean<-.4?-1:0,id=[w.who,w.fur,w.hat,w.face,w.body,ph,sp,l,up?1:0].join(),px=Math.round(Math.min(600,b.s*z*sc*dp));let c=backsk.get(id);
+  if(!c){busy=1;c=document.createElement('canvas');c.width=c.height=px;S3.shot({yaw:Math.PI+sp/12*TAU-l*.25,up},w,(ph+.5)/8*TAU/2.6,px);c.getContext('2d').drawImage(S3.cv,0,0,px,px,0,0,px,px);backsk.set(id,c);fast(backsk,id,c)}
   g.drawImage(c,b.x*z,b.y*z-10,b.s*z,b.s*z)}
 
 /* pick a track */
@@ -612,7 +647,7 @@ S.karts={init(){m={};kartPics((sv.lvl-1)%5);say('Stinky Kart! Pick a track, '+KI
     g.save();g.beginPath();g.roundRect(x+3,y+3,w-6,h-22,17);g.clip();const s=KT[i].side[0];at(x+42,y+h-20,(h-24)/125,()=>spr(s)||flatSide(s));g.restore();
     T(l.n,x+88,y+h/2-8,25,'#fff','left',7);if(b){star(x+w-42,y+h/2-9,27,b===1?'#ffd23b':b===2?'#dfe8ee':b===3?'#e59a5a':'#c9b8e8',4);T(b,x+w-42,y+h/2-7,20,K)}});top('pet')}};
 
-S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPics(trk);r={left,p:{d:0,x:0,v:0,s:0,spin:0,boost:0,sh:0},riv:RIV.map(([k,c,lead],i)=>({k,c,lead,d:560-i*100,x:i%2?95:-95,tx:i%2?95:-95,v:0,s:0,spin:0,next:rnd(1,3),drop:rnd(6,12)})),it,sd,pads,n:3.6,load:S3&&M3?6:0,gear:'',toss:0,time:0,end:0,off:0,big:'',bigT:0,lap:1,pl:6,got:0,fly:0};
+S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPics(trk);r={left,p:{d:0,x:0,v:0,s:0,spin:0,boost:0,sh:0},riv:RIV.map(([k,c,lead],i)=>({k,c,lead,d:560-i*100,x:i%2?95:-95,tx:i%2?95:-95,v:0,s:0,spin:0,next:rnd(1,3),drop:rnd(6,12)})),it,sd,pads,rk:[],n:3.6,load:S3&&M3?6:0,gear:'',toss:0,time:0,end:0,off:0,big:'',bigT:0,lap:1,pl:6,got:0,fly:0};
     for(let s=6;s<KN;s+=3){const q=bend(s),b=Math.abs(q)>4.5&&s%6===0;for(const e of[-1,1]){const n=b&&e===-Math.sign(q)?(q>0?'signR':'signL'):c.side[(s/3|0)%c.side.length];sd.push({z:s*SEG,x:e*(RW+150+(s*37%5)*34),n,e})}}
     for(let i=0;i<4;i++){const z=LAP*(.13+i*.23);for(const x of[-130,0,130])it.push({k:'can',z,x})}
     for(let i=0;i<5;i++){const z=LAP*(.06+i*.19),x=[-120,110,0,130,-90][i];for(let j=0;j<5;j++)it.push({k:'coin',z:z+j*130,x:x+sin(j*.8)*50})}
@@ -627,13 +662,15 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
   show(s,v=1.1,all){for(const q of all&&r.seats||[r]){q.big=s;q.bigT=v}},
   use(){const p=r.p,k=r.gear;if(!k||r.end||r.n>0)return;r.gear='';word(W/2,H*.52,GEAR[k],'#d9ff5c');
     if(k==='soda'){p.boost=2.2;snd.spray()}if(k==='lid'){p.sh=9;snd.coin()}if(k==='banana'){r.it.push({k:'peel',z:wrap(p.d-120,LAP),x:p.x,mine:1,by:p,once:1});snd.pop()}
+    // Chases whoever is just in front. With nobody in front it flies on and goes off like a firework
+    if(k==='rocket'){beep(180,.5,'sawtooth',900,.1);const a=[...r.riv.filter(a=>!a.fin),...this.others().filter(q=>!q.end).map(q=>q.p)].filter(a=>a.d>p.d+20).sort((a,b)=>a.d-b.d)[0];r.rk.push({d:p.d+70,x:p.x,by:p,to:a,l:a?5:1.6})}
     if(k==='chili'){snd.spray();shake=calm?0:.25;p.boost=Math.max(p.boost,.8);r.cloud=1;for(const a of r.riv)if(Math.abs(a.d-p.d)<2600)a.spin=1.7,a.puff=2.4;for(const q of this.others())if(Math.abs(q.p.d-p.d)<2600&&!q.end){q.cloud=1;if(q.p.sh>0)q.p.sh=0;else if(!(q.p.boost>0))q.p.spin=1}}},
   tap(){},
   place(){return 1+r.riv.filter(a=>a.fin||a.d>r.p.d).length+this.others().filter(q=>q.end||q.p.d>r.p.d).length},
   up(dt){const Q=r.seats||[r];if(r.seats)views();for(const q of Q){q.bigT-=dt;q.cloud=Math.max(0,(q.cloud||0)-dt)}for(const i of r.it)i.off>0&&(i.off-=dt);
     if(r.load>0){r.load-=dt;if(warm.length<=r.left)r.load=0;return}
     if(r.n>0){const a=Math.ceil(r.n);r.n-=dt;const b=Math.ceil(r.n);if(a!==b){if(b>0){this.show(b,1,1);beep(440,.16,'triangle',440,.14)}else{this.show('Go!',1,1);beep(880,.4,'triangle',880,.16);say('Go!')}}if(r.n>0)return}
-    r.time+=dt;for(const q of Q)seat(q,()=>this.drive(dt));this.pack(dt,Q);for(const q of Q)seat(q,()=>this.meet(dt));
+    r.time+=dt;for(const q of Q)seat(q,()=>this.drive(dt));this.pack(dt,Q);this.rockets(dt,Q);for(const q of Q)seat(q,()=>this.meet(dt));
     for(let i=r.it.length;i--;)if(r.it[i].off>1e6)r.it.splice(i,1)},
   // One player's own driving
   drive(dt){const p=r.p;let w=this.held();
@@ -652,11 +689,14 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
       if((a.drop-=dt)<0){a.drop=rnd(9,16);if(gap>350&&gap<1800&&open&&r.it.filter(i=>i.once).length<5)r.it.push({k:'peel',z:wrap(a.d-110,LAP),x:a.x,once:1})}
       for(const {p} of Q)if(Math.abs(a.d-p.d)<70&&Math.abs(a.x-p.x)<96){const e=Math.sign(p.x-a.x)||1;p.x+=e*150*dt*2;a.x-=e*150*dt*2;a.tx=a.x-e*80;if(!(a.bump>0)){a.bump=.6;beep(180,.1,'triangle',120,.12)}}a.bump=(a.bump||0)-dt}
     for(const i of r.it)if(i.k==='peel'&&!(i.off>0))for(const a of r.riv)if(!a.spin&&(!i.once||i.mine)&&Math.abs(wrap(i.z-a.d+LAP/2,LAP)-LAP/2)<45&&Math.abs(i.x-a.x)<52){a.spin=1.2;i.off=i.once?1e9:6;if(Math.abs(a.d-md)<3000)snd.pop()}},
+  rockets(dt,Q){for(let i=r.rk.length;i--;){const a=r.rk[i],b=a.to,near=Q.some(q=>Math.abs(a.d-q.p.d)<3000);a.l-=dt;a.d+=(b?Math.max(2500,b.v+1100):2500)*dt;if(b)a.x+=(b.x-a.x)*Math.min(1,dt*7);
+      if(b&&a.d>b.d-30||a.l<0){r.rk.splice(i,1);if(near){snd.pop();if(!calm)beep(90,.3,'sawtooth',40,.1)}if(!b||a.d<b.d-30)continue;const q=Q.find(q=>q.p===b);
+        if(!q){b.spin=1.5;b.puff=2.4}else if(!q.end)seat(q,()=>{if(b.sh>0){b.sh=0;word(W/2,H*.5,'Blocked!','#8fd8ff')}else{b.spin=1;b.boost=0;r.cloud=1;snd.ouch();word(W/2,H*.5,'Stinky!','#d9ff5c')}})}}},
   // What one player drives into, and how that player is doing
   meet(dt){const p=r.p;
     if(!r.end){for(const i of r.it){if(i.off>0)continue;let z=wrap(i.z-p.d+LAP/2,LAP)-LAP/2;if(Math.abs(z)<62&&Math.abs(i.x-p.x)<(i.k==='peel'?58:78)&&!(i.by===p&&z<0)){
           if(i.k==='coin'){i.off=9;r.got++;sv.coins++;snd.coin()}
-          if(i.k==='can'){i.off=5;snd.pop();puff(W/2+p.x*.2,this.y()-50,8,'#ffd23b',150,8);if(!r.gear){r.gear=this.place()>3?pick(['soda','soda','chili','chili','lid']):pick(['soda','lid','banana','chili']);r.toss=.5}}
+          if(i.k==='can'){i.off=5;snd.pop();puff(W/2+p.x*.2,this.y()-50,8,'#ffd23b',150,8);if(!r.gear){r.gear=this.place()>3?pick(['soda','soda','chili','lid','rocket','rocket']):this.place()>1?pick(['soda','lid','banana','chili','rocket']):pick(['soda','lid','banana','chili']);r.toss=.5}}
           if(i.k==='peel'){i.off=i.once?1e9:6;if(p.sh>0){p.sh=0;snd.pop();word(W/2,H*.5,'Blocked!','#8fd8ff')}else if(!(p.boost>0)){p.spin=1;snd.ouch();word(W/2,H*.5,'Whoops!')}}}}
       for(const c of r.pads){const z=wrap(c.z+75-p.d+LAP/2,LAP)-LAP/2;if(Math.abs(z)<80&&Math.abs(c.x-p.x)<95&&p.boost<.9){p.boost=1.3;snd.spray()}}}
     r.toss=Math.max(0,r.toss-dt);
@@ -672,8 +712,7 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
   view(){const L=LV[trk],c=KT[trk],p=r.p,hy=H*.36,ch=this.y()-hy,cam=p.d-KF,b0=Math.floor(cam/SEG),cx=p.x*.8,cy=hill(p.d)+ch,big=S3?0:3;
     const far=[FAR,34,26][lt()]*SEG;
     // the bends: each stretch is pushed a bit further sideways than the one before
-    const X=[0],D=[],Y=[],Z=[];let dx=0,x=0;for(let n=0;n<=FAR+1;n++){Z[n]=n*SEG-(cam-b0*SEG);X[n]=x;dx+=bend(b0+n);x+=dx}
-    const lerpX=z=>{const f=clamp((z-Z[0])/SEG,0,FAR),n=f|0;return X[n]+(X[n+1]-X[n])*(f-n)},x0=lerpX(KF),pr=(z,wx,wy)=>{const k=KF/z;return[W/2+(lerpX(z)-x0+wx-cx)*k,hy+(cy-wy)*k,k]};
+    const [Z,lerpX]=bends(cam),x0=lerpX(KF),pr=(z,wx,wy)=>{const k=KF/z;return[W/2+(lerpX(z)-x0+wx-cx)*k,hy+(cy-wy)*k,k]};
     const obs=[],seen=d=>d>205&&d<far,put=(d,f)=>{if(seen(d))obs.push([d,f])},rel=z=>wrap(z-cam,LAP);
     const spot=(z,wx,s,f,sh=0)=>{const [a,b,k]=pr(z,wx,hill(cam+z));if(a<-200*k*s||a>W+200*k*s)return;g.globalAlpha=clamp((far-z)/500,0,1);if(sh)shadow(a,b,sh*k,sh*.2*k);at(a,b,k*s,f);g.globalAlpha=1};
     keep=1;
@@ -681,6 +720,7 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
     for(const i of r.it)if(!(i.off>0)){const z=rel(i.z);put(z,()=>i.k==='can'?spot(z,i.x,1.25+sin(t*5+i.x)*.05,()=>spr('can')||flatSide('can'),30):i.k==='coin'?spot(z,i.x,1.35,()=>at(0,-24+sin(t*4+i.z)*4,1,()=>coin(0,0,12.6),0,Math.max(.25,Math.abs(cos(t*3+i.z)))),18):spot(z,i.x,1.5,()=>at(0,-14,1,TRASH[2]),24))}
     for(const a of r.riv){const z=a.d-cam;put(z,()=>spot(z,a.x,1,()=>{const f=a.spin>0?3:a.s<-.35?1:a.s>.35?2:0,ro=a.spin>0?sin(t*16)*.16:0;at(0,-52+(a.v>50?sin(t*31+a.lead)*1.1:0),1,()=>{if(!spr('k-'+a.k,f)){at(0,-18,1.2,()=>MOB[a.k](a.spin>0));flatKart(a.c)}if(a.puff>0)for(let j=0;j<5;j++)orb(sin(t*3+j*2)*38,-20+cos(t*4+j*1.7)*26,17,'rgb(168,220,58)');if(a.spin>0)for(let j=0;j<3;j++)star(cos(t*6+j*2.1)*38,-74+sin(t*6+j*2.1)*9,9,'#ffe14d',2)},ro)},58))}
     for(const q of this.others()){const z=q.p.d-cam,o=q.p;put(z,()=>spot(z,o.x,1,()=>{const w=sv.wear,u=o.spin>0,e=u?(1-o.spin)*TAU*2:0;sv.wear=q.wear;at(0,-52,1,()=>{at(0,-16,1,()=>rider(o.s,o.boost>0,e%TAU),o.s*.1);this.kart(u?[0,1,3,2][(t*14|0)%4]:o.s<-.3?1:o.s>.3?2:0);if(o.sh>0){g.globalAlpha=.3;orb(0,-4,84,'#7fd6ff');g.globalAlpha=1}});sv.wear=w},58))}
+    for(const a of r.rk){const z=a.d-cam;put(z,()=>spot(z,a.x,1.5,()=>{for(let j=4;j>0;j--)orb(sin(t*9+j*2)*4,-20+j*7,5+j*2.6,j%2?'rgba(168,220,58,.6)':'rgba(230,240,220,.6)');at(0,-34+sin(t*22)*1.5,1.2,()=>spr('rocketb')||POW.rocket())},22))}
     put(KF,()=>this.me(pr));
     {const z=rel(0);put(z,()=>{const [a,b,k]=pr(z,-RW-45,hill(0)),[e]=pr(z,RW+45,0),h=300*k;R(a-9*k,b-h,18*k,h,4*k,ea('#7a3fd0'),big);R(e-9*k,b-h,18*k,h,4*k,ea('#7a3fd0'),big);R(a-14*k,b-h-10*k,e-a+28*k,82*k,8*k,'#fffdf7',big);const n=16,q=(e-a)/n;for(let i=0;i<n;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#2a1633':'#fff';g.fillRect(a+i*q,b-h+j*56*k,q+.5,8*k)}T('STINKY KART',(a+e)/2,b-h+32*k,44*k,'#5ab52a','center',big*k)})}
     obs.sort((a,b)=>b[0]-a[0]);
@@ -734,7 +774,7 @@ let last=0;
 let even=.017;const steady=d=>even+=(d-even)*.15;
 // Watches a race: if most of a couple of seconds is slow, simplify a step. The sharpness part waits for the next race, as changing it causes a pause.
 let rn=0,rs=0;function paceRace(ms){if(scene!=='race'||!r||r.n>0||r.end||busy||ms>250)return;rn++;if(ms>23)rs++;if(rn>=110){if(rs>60&&lite<2){lite++;try{localStorage.setItem('stinky-skunk-lite',lite)}catch(e){}}rn=rs=0}}
-function frame(n){paceRace(n-last);pace(n-last);shots=0;const dt=Math.min(.04,(n-last)/1000||0);last=n;t+=dt;B=[];if(scene!=='title')drain(dt);const s=S[scene];s.up&&s.up(scene==='race'?steady(dt):dt);g.save();if(shake>0){shake-=dt;g.translate(rnd(-4,4),rnd(-4,4))}S[scene].draw();drawFx(dt);g.restore();
+function frame(n){if(cam&&n-camAt<27){requestAnimationFrame(frame);return}camAt=n;paceRace(n-last);pace((n-last)/(cam?2:1));shots=0;const dt=Math.min(.04,(n-last)/1000||0);last=n;t+=dt;B=[];if(scene!=='title')drain(dt);const s=S[scene];s.up&&s.up(scene==='race'?steady(dt):dt);g.save();if(shake>0){shake-=dt;g.translate(rnd(-4,4),rnd(-4,4))}S[scene].draw();drawFx(dt);g.restore();
   if(wipe>0){g.globalAlpha=wipe/.35;g.fillStyle=K;g.fillRect(0,0,W,H);g.globalAlpha=1;wipe-=dt}requestAnimationFrame(frame)}
 // Get the 3D ready up front, then the clothes one by one while the title shows, so nothing pauses later
 let warm=[];
@@ -753,6 +793,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.c
   // A new version is ready: show it next time the player is on the title screen, never mid-game.
   let once;sw.addEventListener('controllerchange',()=>{if(had&&!once)once=setInterval(()=>{if(scene==='title'){clearInterval(once);save();location.reload()}},1000)});
 }
-if(location.protocol==='file:')window.__g={go,get warm(){return warm.length},skunk,get S3(){return S3},set S3(v){S3=v},get gfx(){return gfx},get slow(){return slow},listen,mouth,get mic(){return mic},get voice(){return voice},get free(){return free},sv:()=>sv,S,get q(){return q},get m(){return m},get r(){return r},get lite(){return lite},set trk(v){trk=v},get B(){return B},get scene(){return scene}};
+if(location.protocol==='file:')window.__g={go,get warm(){return warm.length},skunk,get S3(){return S3},set S3(v){S3=v},get gfx(){return gfx},get slow(){return slow},listen,mouth,camera,bends,backsk,get cam(){return cam},get mic(){return mic},get voice(){return voice},get free(){return free},sv:()=>sv,S,get q(){return q},get m(){return m},get r(){return r},get lite(){return lite},set trk(v){trk=v},get B(){return B},get scene(){return scene}};
 }
 </script></body></html>

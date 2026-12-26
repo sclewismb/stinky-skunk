@@ -1,8 +1,10 @@
 // Lets the game open with no internet after the first visit.
 // CHANGE THE NUMBER every time the game is published: that is how an
 // already-open game notices there is a new version.
-const CACHE = 'stinky-skunk-v8';
-const FILES = ['./', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'lib/three.min.js', 'skunk3d.js', 'props3d.js', 'blocks3d.js',
+const CACHE = 'stinky-skunk-v9';
+// The big camera files are saved the first time the camera is used, and kept between versions. Change this number only if they change.
+const CAMERA = 'stinky-skunk-camera-1';
+const FILES = ['./', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'lib/three.min.js', 'skunk3d.js', 'props3d.js', 'blocks3d.js', 'copycat.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +17,7 @@ self.addEventListener('install', e => {
 // Only tidy up this game's old copies: other family apps share the same web address.
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('stinky-skunk-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('stinky-skunk-') && k !== CACHE && k !== CAMERA).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -34,10 +36,11 @@ async function page(req) {
 // Everything else: saved copy first. If it has gone missing (another family app's
 // update can clear it), fetch it and save it again.
 async function file(req) {
-  const hit = await caches.match(req, { cacheName: CACHE });
+  const box = new URL(req.url).pathname.includes('/camera/') ? CAMERA : CACHE;
+  const hit = await caches.match(req, { cacheName: box });
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) await (await caches.open(CACHE)).put(req, res.clone());
+  if (res.ok) await (await caches.open(box)).put(req, res.clone());
   return res;
 }
 

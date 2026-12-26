@@ -34,6 +34,8 @@ with sync_playwright() as p:
         c.keyboard.press('w'); c.wait_for_timeout(100); ok(name + ': W and Space work too', c.evaluate("__g.r.seats[0].gear===''"))
         z = c.evaluate("""()=>{const R=__g.S.race,r=__g.r,[a,b]=r.seats;r.it.length=0;for(const q of [a,b]){q.p.boost=q.p.sh=q.p.spin=0;q.gear='';q.p.x=0}a.p.d=5000;b.p.d=4650;a.gear='banana';R.key('w');let hit=[0,0];for(let i=0;i<60;i++){a.p.x=b.p.x=0;R.up(1/60);hit=[hit[0]||a.p.spin>0,hit[1]||b.p.spin>0]}return hit}""")
         ok(name + ": Brooks's banana spins Dadda, not Brooks", z == [0, True] or z == [False, True], z)
+        z = c.evaluate("""()=>{const R=__g.S.race,r=__g.r,[a,b]=r.seats,go=sh=>{r.rk.length=r.it.length=0;r.riv.forEach(q=>q.d=100);a.p.d=5000;b.p.d=5600;a.p.x=b.p.x=0;a.p.spin=b.p.spin=0;b.p.sh=sh;a.gear='rocket';R.key('w');let h=[0,0];for(let i=0;i<120;i++){R.up(1/60);h=[h[0]||+(a.p.spin>0),h[1]||+(b.p.spin>0)]}return h.join('')};return[go(0),go(9)]}""")
+        ok(name + ": Brooks's rocket gets Dadda, and a shield blocks it", z == ['01', '00'], z)
         c.set_viewport_size({'width': h, 'height': w}); c.wait_for_timeout(500); v = c.evaluate("__g.r.seats.map(q=>[Math.round(q.v.x),Math.round(q.v.y)])"); ok(name + ': turning the tablet keeps racing', v[1] != [0, 0] and (v[1][0] == 0) == land, v)
         c.evaluate("__g.r.seats.forEach(q=>q.p.d=19200*3-200)"); c.wait_for_timeout(2600); e = c.evaluate("[__g.r.seats.every(q=>q.end>0),__g.B.length]"); ok(name + ': finish shows the buttons', e[0] and e[1] >= 4, e)
         c.evaluate("__g.sv().duo=0;__g.go('race')"); c.wait_for_timeout(600); ok(name + ': one player still works after', c.evaluate("!__g.r.seats&&__g.r.riv.length===5"))
