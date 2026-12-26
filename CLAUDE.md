@@ -85,6 +85,14 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 - The skunk's back comes from `rider()` / `riderPic()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
 - Test: `python tests/race.py` runs 60 fast practice races with good, wild and hands-off drivers, then checks touch, pick-ups and the prize.
 
+### Grand Prix
+The top button on the track screen: the five tracks in a row (`gpGo()`), points after each (`PTS`, `gpScore()`), a table (`S.scores`), then a podium and trophies (`S.cup`). Works with one or two players.
+- Everyone gets points and a trophy: gold, silver, bronze, or the green stinky trophy for 4th and below. Keep it that way: nobody loses.
+- `sv.gp` is the one being played, so closing the game keeps it. `grand` is 1 only while racing in it; picking a single track sets it to 0, so that race doesn't count. Leaving a race early means doing that race again.
+- With one player the rivals get a little harder each race (`hard` in `pack()`), so good drivers win most cups and hands-off drivers only a few. Rivals also swap pace each race.
+- Models `cup0` to `cup3` are in `props3d.js`, with `flatCup()` for no 3D. `racer()` stands anyone on the ground, using `feet()`.
+- Test: `python tests/gp.py`.
+
 ### Two players on one tablet
 `1 player | 2 players` on the track screen sets `sv.duo`. Brooks has the left (or top) half, Dadda the right (or bottom), whichever way the tablet is held, against three rivals.
 - `r` holds what is shared (rivals, things on the road, countdown). `r.seats` has one object per player, inheriting from `r`, with that player's own `p`, `gear`, `lap`, `pl`, `end` and clothes. With one player there are no seats.
@@ -119,7 +127,7 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 

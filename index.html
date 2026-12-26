@@ -45,7 +45,7 @@ addEventListener('resize',size);
 /* ---------- save ---------- */
 // The look: 'block' (everything is cubes) or 'fluffy'. Read before anything is built; changing it reopens the game.
 let BLK=true;try{BLK=(JSON.parse(localStorage.getItem('stinky-skunk'))||{}).look!=='fluffy'}catch(e){}if(BLK)K='#221d1a';
-let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},seen:0};
+let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},cups:[0,0,0,0],seen:0};
 function load(d){if(!d)try{d=JSON.parse(localStorage.getItem('stinky-skunk'))}catch(e){}
   if(d&&d.lvl)sv={...sv,...d,wear:{...sv.wear,...d.wear},need:{...sv.need,...d.need}};
   if(!NAMES[sv.wear.who])sv.wear.who='brooks';KID=NAMES[sv.wear.who];
@@ -692,21 +692,56 @@ function riderPic(lean,up,spin,z=.72){if(!S3||S3.lost)return 0;const b=S3.BOX,w=
   if(!c){busy=1;c=document.createElement('canvas');c.width=c.height=px;S3.shot({yaw:Math.PI+sp/12*TAU-l*.25,up},w,(ph+.5)/8*TAU/2.6,px);c.getContext('2d').drawImage(S3.cv,0,0,px,px,0,0,px,px);backsk.set(id,c);fast(backsk,id,c)}
   return{id:'R'+id,c,x:b.x*z,y:b.y*z-10,s:b.s*z}}
 
+/* Grand Prix: the five tracks in a row. Every place wins points, and every player wins a trophy.
+   sv.gp is the one being played (so it can be carried on later); grand is 1 while racing in it. */
+const PTS=[10,8,6,5,4,3],CUPS=['gold','silver','bronze','stinky'],CUPWIN=[100,75,60,50],CUPC=['#ffc928','#d3dde4','#d08a4c','#6fce45'],RN={raccoon:'Raccoon',dog:'Dog',crow:'Crow',crab:'Crab',snowman:'Snowman'};let grand=0;const gpSay=()=>grand?'Race '+(sv.gp.i+1)+' of 5. ':'';
+const gpOn=()=>sv.gp&&sv.gp.duo===!!sv.duo?sv.gp:0,isMe=k=>k==='me'||!!NAMES[k],gpName=k=>k==='me'?KID:NAMES[k]||RN[k],gpWear=k=>k==='me'?sv.wear:drivers().find(d=>d.who===k);
+function gpGo(){if(!gpOn())sv.gp={i:0,duo:!!sv.duo,pts:{},last:{}};grand=1;if(sv.gp.i>4){go('cup');return}trk=sv.gp.i;go('race')}
+// Gives out the points once every player has finished. Racers still driving count in the order they are in.
+function gpScore(Q){const G=sv.gp,n=Q.length+r.riv.length,o=Array(n).fill(0);for(const q of[...Q].sort((a,b)=>a.pl-b.pl)){let i=q.pl-1;while(o[i])i++;o[i]=sv.duo?q.wear.who:'me'}
+  for(const a of[...r.riv].sort((a,b)=>(a.fin||99)-(b.fin||99)||b.d-a.d))o[o.indexOf(0)]=a.k;
+  G.last={};o.forEach((k,i)=>{G.last[k]=PTS[i];G.pts[k]=(G.pts[k]||0)+PTS[i]});G.i++;save()}
+const gpRank=(G,old)=>{const v=k=>G.pts[k]-(old?G.last[k]:0);return Object.keys(G.pts).sort((a,b)=>v(b)-v(a)||isMe(b)-isMe(a)||G.last[b]-G.last[a])};
+function cup(x,y,z,i){at(x,y,z/64,()=>spr('cup'+i)||flatCup(CUPC[i]))}
+function flatCup(c){P('M-19 -18 Q-32 -18 -28 -5 Q-24 4 -12 2 M19 -18 Q32 -18 28 -5 Q24 4 12 2','',5);P('M-21 -26 L21 -26 Q19 0 5 8 L5 17 L14 20 L14 26 L-14 26 L-14 20 L-5 17 L-5 8 Q-19 0 -21 -26Z',c,3);star(0,-12,9,'#fff6c8',2)}
+// Where a model's feet are in its picture (0 top, 1 bottom), so everyone stands on the ground
+const feets={};function feet(k){if(feets[k])return feets[k];const p=pics.get(k+'0');if(!p)return .85;const c=document.createElement('canvas');c.width=c.height=64;const G=c.getContext('2d');G.drawImage(p,0,0,64,64);const d=G.getImageData(0,0,64,64).data;let y=63;for(;y>9;y--){let n=0;for(let x=0;x<64;x++)if(d[(y*64+x)*4+3]>120)n++;if(n)break}return feets[k]=(y+1)/64}
+// A racer seen from the front, about z tall, standing on y
+function racer(k,x,y,z,up){if(isMe(k)){const w=gpWear(k);skunk(x,y-z*.4,z/190,up===undefined?{still:1,wear:w}:{up,happy:1,wear:w})}else{const o=S3&&M3&&M3[k],q=o?z/o.s:z/95;at(x,o?y-(o.y+o.s*feet(k))*q:y-z*.45,q,()=>spr(k,up?(t*8|0)%8:0)||MOB[k](0))}}
+const warmCups=()=>{if(S3&&M3)for(let i=0;i<4;i++)for(const z of[46,36,58])warm.push(['spr',['cup'+i,0],z/64])};
+
+S.scores={init(){warmCups();const G=sv.gp;m={a:calm?9:0,s:0,o:gpRank(G,1),n:gpRank(G)};const k=m.n[0];say((G.i>4?'All five races done! ':'')+gpName(k)+(G.i>4?' has':' is winning with')+(G.i>4?' the most points!':' '+G.pts[k]+' points!'))},
+  up(dt){m.a+=dt;if(!m.s&&m.a>1.6){m.s=1;snd.coin()}},
+  draw(){warmUp();const G=sv.gp,L=LV[trk],n=m.n.length,w=Math.min(W-24,460),x=W/2-w/2,y0=136,h=Math.min(78,(H-y0-104)/n),e=clamp((m.a-1.8)/.6,0,1),k=e*e*(3-2*e),c=clamp((m.a-.7)/.9,0,1);scenery(L,H*.36);g.fillStyle=shade_(.45);g.fillRect(0,0,W,H);
+    T('Grand Prix',W/2,74,40,'#ffd23b','center',12);T(G.i>4?'All 5 races done!':'After race '+G.i+' of 5',W/2,112,21,'#fff','center',6);
+    for(const q of m.n.slice().reverse()){const a=m.o.indexOf(q),b=m.n.indexOf(q),y=y0+(a+(b-a)*k)*h,me=isMe(q),p=G.pts[q]-Math.round(G.last[q]*(1-c));R(x,y,w,h-8,16,me?'#ffe89a':'#fff',me?5:3);T(e<.5?a+1:b+1,x+26,y+h/2-3,28,'#6b6675');racer(q,x+78,y+h-13,h-14);T(gpName(q),x+116,y+h/2-3,24,K,'left');if(m.a>.2&&c<1||calm)T('+'+G.last[q],x+w-84,y+h/2-3,22,'#3fae49','right');T(p,x+w-22,y+h/2-3,30,K,'right')}
+    top('karts');btn(W/2-130,H-86,260,64,G.i>4?'Trophy time!':'Next race','#3fae49',gpGo,29,1)}};
+
+S.cup={init(){const G=sv.gp;grand=0;if(!G){go('karts');return}warmCups();const o=gpRank(G);m={a:0,o,win:o.map((k,i)=>[k,i]).filter(q=>isMe(q[0])).map(([k,i])=>[k,i,Math.min(i,3)])};for(const q of m.win){sv.cups=sv.cups.map((n,i)=>i===q[2]?n+1:n);sv.coins+=CUPWIN[q[2]]}delete sv.gp;save();snd.win();
+    const [k,i,c]=m.win[0];say(i===0?gpName(k)+' wins the Grand Prix!':m.win[1]?'Great racing! A trophy each for '+gpName(k)+' and '+gpName(m.win[1][0])+'!':'Great racing, '+KID+'! You won the '+CUPS[c]+' trophy!')},
+  up(dt){m.a+=dt;if(!calm&&m.a<9&&Math.random()<dt*12)puff(rnd(20,W-20),rnd(40,H*.4),4,pick(['#ffe14d','#58cf65','#45a5ff','#ffffff']),110,7)},
+  draw(){warmUp();scenery(LV[1],H*.4);const cw=Math.min(124,(W-20)/3),y=H*.62,o=m.o;T('Grand Prix',W/2,80,40,'#ffd23b','center',12);{const k=o[0];T(isMe(k)?gpName(k)+' wins!':m.win[1]?'Great racing!':'Great racing, '+KID+'!',W/2,120,27,'#fff','center',8)}
+    for(const [i,e,hh] of[[2,1,58],[1,-1,86],[0,0,122]]){const x=W/2+e*cw,j=calm?0:Math.max(0,1-(m.a-(2-i)*.35)*2.5)*-H*.7,b=i===0&&!calm?Math.abs(sin(m.a*5))*8:0;shadow(x,y,cw*.55,9);R(x-cw/2+2,y-hh,cw-4,hh,8,CUPC[i],4);T(i+1,x,y-hh/2+2,44,'#fff','center',9);racer(o[i],x,y-hh+3-b+j,i?126:146,m.a>1.2&&i===0?1:0)}
+    const n=m.win.length,rh=n>1?66:86,w=Math.min(W-24,420);m.win.forEach(([k,i,c],u)=>{const y1=y+20+u*(rh+6),x=W/2-w/2;R(x,y1,w,rh,18,'#fff',4);cup(x+44,y1+rh/2,58+(calm?0:sin(t*4+u)*2),c);if(i>2)racer(k,x+w-36,y1+rh-5,rh-8);T(gpName(k)+': '+CUPS[c]+' trophy',x+84,y1+rh/2-12,n>1?20:22,K,'left');coin(x+94,y1+rh/2+15,10);T('+'+CUPWIN[c],x+110,y1+rh/2+16,20,'#3fae49','left')});
+    btn(W/2-110,H-78,220,60,'Done','#3fae49',()=>go('karts'),29,1);top('karts')}};
+
 /* pick a track */
-S.karts={init(){m={};kartPics((sv.lvl-1)%5);say('Stinky Kart! Pick a track, '+KID+'!')},draw(){warmUp();const L=lv(),w=Math.min(W-24,440),x=W/2-w/2,y0=150,h=Math.min(112,(H-y0-10)/5);scenery(L,H*.36);
+S.karts={init(){m={};grand=0;kartPics((sv.lvl-1)%5);say('Stinky Kart! Pick a track, '+KID+'!')},draw(){warmUp();const L=lv(),w=Math.min(W-24,440),x=W/2-w/2,y0=226,h=Math.min(112,(H-y0-10)/5);scenery(L,H*.36);
   g.fillStyle=shade_(.45);g.fillRect(0,0,W,H);T('Stinky Kart',W/2,74,42,'#d9ff5c','center',12);for(const i of[0,1])btn(x+i*w/2+(i?4:0),100,w/2-4,40,i?'2 players':'1 player',!!sv.duo===!!i?'#3fae49':'#c07bdd',()=>{if(!!sv.duo!==!!i){sv.duo=i;save();kartPics((sv.lvl-1)%5);say(i?'Two players! Brooks and Dadda!':'One player!')}},21);
-  LV.forEach((l,i)=>{const y=y0+i*h,b=sv.kart[i];btn(x,y,w,h-16,'',l.gr,()=>{trk=i;go('race')},26,i===(sv.lvl-1)%5);
+  {const on=gpOn();btn(x,150,w,62,'',BLK?'#6a4c2e':'#5b34b0',gpGo);cup(x+36,182,46,0);T('Grand Prix',x+68,on?172:181,27,'#fff','left',7);if(on)T(on.i>4?'Trophy time!':'Keep going: race '+(on.i+1)+' of 5',x+69,197,16,'#fff','left',5);
+    let X=x+w-30;for(let i=3;i>=0;i--)if(sv.cups[i]){cup(X,176,36,i);T(sv.cups[i],X,200,17,'#fff','center',5);X-=39}}
+  LV.forEach((l,i)=>{const y=y0+i*h,b=sv.kart[i];btn(x,y,w,h-16,'',l.gr,()=>{grand=0;trk=i;go('race')},26,i===(sv.lvl-1)%5);
     g.save();g.beginPath();g.roundRect(x+3,y+3,w-6,h-22,17);g.clip();const s=KT[i].side[0];at(x+42,y+h-20,(h-24)/125,()=>spr(s)||flatSide(s));g.restore();
     T(l.n,x+88,y+h/2-8,25,'#fff','left',7);if(b){star(x+w-42,y+h/2-9,27,b===1?'#ffd23b':b===2?'#dfe8ee':b===3?'#e59a5a':'#c9b8e8',4);T(b,x+w-42,y+h/2-7,20,K)}});top('pet')}};
 
-S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPics(trk);r={left,p:{d:0,x:0,v:0,s:0,spin:0,boost:0,sh:0},riv:RIV.map(([k,c,lead],i)=>({k,c,lead,d:560-i*100,x:i%2?95:-95,tx:i%2?95:-95,v:0,s:0,spin:0,next:rnd(1,3),drop:rnd(6,12)})),it,sd,pads,rk:[],ramps:RAMPS.map(q=>q*SEG),n:3.6,load:S3&&M3?6:0,gear:'',toss:0,time:0,end:0,off:0,big:'',bigT:0,lap:1,pl:6,got:0,fly:0};
+S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPics(trk);r={left,p:{d:0,x:0,v:0,s:0,spin:0,boost:0,sh:0},riv:RIV.map(([k,c],i)=>({k,c,lead:RIV[(i+(grand?sv.gp.i:0))%5][2],d:560-i*100,x:i%2?95:-95,tx:i%2?95:-95,v:0,s:0,spin:0,next:rnd(1,3),drop:rnd(6,12)})),it,sd,pads,rk:[],ramps:RAMPS.map(q=>q*SEG),n:3.6,load:S3&&M3?6:0,gear:'',toss:0,time:0,end:0,off:0,big:'',bigT:0,lap:1,pl:6,got:0,fly:0};
     for(let s=6;s<KN;s+=3){if(s>=c.tun-1&&s<c.tun+10)continue;const q=bend(s),b=Math.abs(q)>4.5&&s%6===0;for(const e of[-1,1]){const n=b&&e===-Math.sign(q)?(q>0?'signR':'signL'):c.side[(s/3|0)%c.side.length];sd.push({z:s*SEG,x:e*(RW+150+(s*37%5)*34),n,e})}}
     for(let i=0;i<4;i++){const z=LAP*(.13+i*.23);for(const x of[-130,0,130])it.push({k:'can',z,x})}
     for(let i=0;i<5;i++){const z=LAP*(.06+i*.19),x=[-120,110,0,130,-90][i];for(let j=0;j<5;j++)it.push({k:'coin',z:z+j*130,x:x+sin(j*.8)*50})}
     for(const q of RAMPS)for(let j=0;j<5;j++){const a=.12+j*.17;it.push({k:'coin',z:q*SEG+RAMP+TOP*a,x:0,h:RUP+440*a-525*a*a})}
     for(const [z,x] of[[.03,0],[.31,-110],[.55,110],[.8,0]])pads.push({z:LAP*z,x});for(const [z,x] of[[.27,60],[.66,-80],[.9,90]])it.push({k:'peel',z:LAP*z,x});
-    if(sv.duo){r.riv=[0,2,3].map((n,i)=>({...r.riv[n],lead:[1100,650,250][i],d:560-i*130}));r.seats=drivers().map((wear,i)=>Object.assign(Object.create(r),{wear,p:{d:0,x:i?80:-80,v:0,s:0,spin:0,boost:0,sh:0},gear:'',toss:0,end:0,off:0,big:'',bigT:0,lap:1,pl:5,got:0,cloud:0}));views();say(LV[trk].n+'. Brooks and Dadda, get ready!');return}
-    say(LV[trk].n+'. Hold a side to steer, '+KID+'!')},
+    if(sv.duo){r.riv=[0,2,3].map((n,i)=>({...r.riv[n],lead:[1100,650,250][(i+(grand?sv.gp.i:0))%3],d:560-i*130}));r.seats=drivers().map((wear,i)=>Object.assign(Object.create(r),{wear,p:{d:0,x:i?80:-80,v:0,s:0,spin:0,boost:0,sh:0},gear:'',toss:0,end:0,off:0,big:'',bigT:0,lap:1,pl:5,got:0,cloud:0}));views();say(gpSay()+LV[trk].n+'. Brooks and Dadda, get ready!');return}
+    say(gpSay()+LV[trk].n+'. Hold a side to steer, '+KID+'!')},
   others(){return(r.seats||[]).filter(q=>q!==r)},
   // Which way this player is steering: -1, 0 or 1. A finger belongs to the half it first touched.
   held(){const n=vw?vw.i:0,f=[...down.values()].filter(a=>{if(a.ui)return 0;if(!vw)return 1;if(a.seat===undefined)a.seat=r.seats.findIndex(q=>a.x>=q.v.x&&a.x<q.v.x+q.v.w*q.v.k&&a.y>=q.v.y&&a.y<q.v.y+q.v.h*q.v.k);return a.seat===n}).pop();if(f)return f.x>(vw?vw.x+W*vw.k/2:W/2)?1:-1;
@@ -726,7 +761,7 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
       // a well-timed start: touch the screen while the 1 is showing
       for(const q of Q)seat(q,()=>{const h=this.held();if(h&&!r.was)r.tap=r.n;r.was=h;if(r.n<=0&&h&&r.tap<=1){r.p.boost=1.3;word(W/2,H*.52,'Super start!','#ffe14d');snd.spray()}});const b=Math.ceil(r.n);if(a!==b){if(b>0){this.show(b,1,1);beep(440,.16,'triangle',440,.14)}else{this.show('Go!',1,1);beep(880,.4,'triangle',880,.16);say('Go!')}}if(r.n>0)return}
     r.time+=dt;for(const q of Q)seat(q,()=>this.drive(dt));this.pack(dt,Q);this.rockets(dt,Q);for(const q of Q)seat(q,()=>this.meet(dt));
-    for(let i=r.it.length;i--;)if(r.it[i].off>1e6)r.it.splice(i,1)},
+    for(let i=r.it.length;i--;)if(r.it[i].off>1e6)r.it.splice(i,1);if(grand&&!r.done&&Q.every(q=>q.end)){r.done=1;gpScore(Q)}},
   // One player's own driving
   drive(dt){const p=r.p;let w=this.held();
     if(r.end)w=clamp(-p.x/80,-1,1);if(p.spin>0){p.spin-=dt;w=0}p.boost=Math.max(0,p.boost-dt);p.sh=Math.max(0,p.sh-dt);
@@ -740,9 +775,10 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
     if(off&&Math.random()<dt*14)puff(W/2+(p.x-p.x*.8),this.y()-4,1,LV[trk].gr2,70,8);if(p.boost>0&&Math.random()<dt*40)puff(W/2+p.x*.2+pick([-15,15]),this.y()-26,1,pick(['#b6e84c','#8fd13a','#e9ff8a']),80,13);
     },
   // The other racers. With two players they pace themselves against the middle of the two.
-  pack(dt,Q){const md=Q.reduce((n,q)=>n+q.p.d,0)/Q.length,open=Q.some(q=>!q.end);
+  pack(dt,Q){const md=Q.reduce((n,q)=>n+q.p.d,0)/Q.length,open=Q.some(q=>!q.end),hard=grand&&!r.seats?sv.gp.i*40:0; // each Grand Prix race is a little harder
+   
     if(Q[1]){const [a,b]=[Q[0].p,Q[1].p];if(Math.abs(a.d-b.d)<70&&Math.abs(a.x-b.x)<96){const e=Math.sign(a.x-b.x)||1;a.x+=e*dt*210;b.x-=e*dt*210;if(!(r.bump>0)){r.bump=.6;beep(180,.1,'triangle',120,.12)}}r.bump=(r.bump||0)-dt}
-    for(const a of r.riv){if((a.spin-=dt)<0)a.spin=0;a.puff=Math.max(0,(a.puff||0)-dt);const gap=a.d-md,goal=a.lead*(1-md/(LAP*LAPS)*1.01),want=a.spin>0?330:TOP*(1.09+clamp((goal-gap)/1500,-.25,.5));a.v+=(want-a.v)*Math.min(1,dt*(a.v<want?1.7:3));a.d+=a.v*dt;hop(a,dt);if(a.d>=LAP*LAPS)a.fin=1;
+    for(const a of r.riv){if((a.spin-=dt)<0)a.spin=0;a.puff=Math.max(0,(a.puff||0)-dt);const gap=a.d-md,goal=a.lead*(1-md/(LAP*LAPS)*1.01)+hard,want=a.spin>0?330:TOP*(1.09+clamp((goal-gap)/1500,-.25,.5));a.v+=(want-a.v)*Math.min(1,dt*(a.v<want?1.7:3));a.d+=a.v*dt;hop(a,dt);if(a.d>=LAP*LAPS&&!a.fin)a.fin=r.fins=(r.fins||0)+1;
       if((a.next-=dt)<0){a.next=rnd(1,3);a.tx=rnd(-165,165)}const q=clamp((a.tx-a.x)/60,-1,1);a.s+=(q-a.s)*Math.min(1,dt*5);a.x+=a.s*130*dt;
       if((a.drop-=dt)<0){a.drop=rnd(9,16);if(gap>350&&gap<1800&&open&&r.it.filter(i=>i.once).length<5)r.it.push({k:'peel',z:wrap(a.d-110,LAP),x:a.x,once:1})}
       for(const {p} of Q)if(Math.abs(a.d-p.d)<70&&Math.abs(a.x-p.x)<96){const e=Math.sign(p.x-a.x)||1;p.x+=e*150*dt*2;a.x-=e*150*dt*2;a.tx=a.x-e*80;if(!(a.bump>0)){a.bump=.6;beep(180,.1,'triangle',120,.12)}}a.bump=(a.bump||0)-dt}
@@ -770,7 +806,7 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
     views();Q.forEach((q,i)=>{layer(i,q.v);this.ready();drawSky(L,q.v.h*.36*q.v.k,q.off*q.v.k)});wipeClean();
     Q.forEach((q,i)=>{const v=q.v;layer(i,v);g.save();g.beginPath();g.rect(v.x,v.y,v.w*v.k,v.h*v.k);g.clip();g.translate(v.x,v.y);g.scale(v.k,v.k);if(!RG){g.fillStyle=L.sky;g.fillRect(0,0,v.w,v.h)}seat(q,()=>this.view());g.restore()});
     g.fillStyle=K;if(W>H)g.fillRect(W/2-3,0,6,H);else g.fillRect(0,H/2-3,W,6);top('karts');
-    if(Q.every(q=>q.end>.9)){const y=W>H?H-160:H/2-62;btn(W/2-120,y,240,58,'Race again','#ff5c39',()=>go('race'),29,1);btn(W/2-120,y+68,240,54,'Next track','#3fae49',()=>{trk=(trk+1)%5;go('race')},26)}},
+    if(Q.every(q=>q.end>.9)){const y=W>H?H-160:H/2-62;if(grand)btn(W/2-120,y+34,240,62,'Scores','#3fae49',()=>go('scores'),30,1);else{btn(W/2-120,y,240,58,'Race again','#ff5c39',()=>go('race'),29,1);btn(W/2-120,y+68,240,54,'Next track','#3fae49',()=>{trk=(trk+1)%5;go('race')},26)}}},
   view(){const L=LV[trk],c=KT[trk],p=r.p,hy=H*.36,ch=this.y()-hy,cam=p.d-KF,b0=Math.floor(cam/SEG),cx=p.x*.8,cy=hill(p.d)+ch+(p.h||0)*.55;
     const far=[FAR,36,r.seats?26:30][lt()]*SEG,N=Math.ceil(far/SEG),gl=!!RG;
     // lean: the whole view tips a little into a corner
@@ -842,10 +878,10 @@ S.race={init(){const c=KT[trk],it=[],sd=[],pads=[];const left=warm.length;kartPi
     if(!r.end){if(vw)T(KID,W/2,112+oy,26,sv.wear.who==='dadda'?'#8fc8ff':'#a8f08c','center',7);T(PLACE[r.pl-1],16,112+oy,52,r.pl===1?'#ffd23b':'#fff','left',11);T('Lap '+Math.min(LAPS,r.lap)+'/'+LAPS,W-16,108+oy,30,'#fff','right',9);
       const y=H-62;for(const e of[-1,1]){const x=e<0?58:W-58,on=this.held()===e;g.globalAlpha=on?.95:.6;E(x,y,42,42,on?'#ffe14d':'#fff',4);g.globalAlpha=1;P(`M${x-e*10} ${y-17} L${x+e*13} ${y} L${x-e*10} ${y+17}`,'',11)}
       if(r.gear){const k=1+r.toss*.6+sin(t*6)*.03;btn(W/2-48,H-112,96,96,'','#7cc22b',()=>this.use(),20,1);at(W/2,H-66,1.75*k,()=>icon(r.gear));T(GEAR[r.gear].split(' ')[0].replace('!',''),W/2,H-24,19,'#fff','center',5)}}
-    if(r.load>0)T('Get ready, '+KID+'!',W/2,H*.3,38,'#ffe14d','center',10);else if(r.bigT>0)at(W/2,H*.3,1+Math.max(0,r.bigT-.75)*1.2,()=>T(r.big,0,0,String(r.big).length>3?60:96,'#ffe14d','center',15));
+    if(grand&&r.n>0)T('Race '+(sv.gp.i+1)+' of 5',W/2,H*.3-64,30,'#fff','center',8);if(r.load>0)T('Get ready, '+KID+'!',W/2,H*.3,38,'#ffe14d','center',10);else if(r.bigT>0)at(W/2,H*.3,1+Math.max(0,r.bigT-.75)*1.2,()=>T(r.big,0,0,String(r.big).length>3?60:96,'#ffe14d','center',15));
     if(r.end>.9){const w=Math.min(W-30,370),x=W/2-w/2,y=H*.2;R(x,y,w,226,26,'#fff',5);T(r.pl===1?'You won, '+KID+'!':'Great race, '+KID+'!',W/2,y+38,31,'#9b4fe0');T(PLACE[r.pl-1],W/2,y+106,76,r.pl===1?'#ffb51a':'#ff5c39','center',11);
       T('+'+(r.win+r.got),W/2+14,y+176,32,K);coin(W/2-34,y+175,15);if(r.best)T('Your best yet!',W/2,y+206,18,'#3fae49');
-      if(!vw)btn(W/2-120,H-176,240,68,'Race again','#ff5c39',()=>go('race'),31,1);if(!vw)btn(W/2-120,H-94,240,60,'Next track','#3fae49',()=>{trk=(trk+1)%5;go('race')},27)}}};
+      if(!vw&&grand)btn(W/2-120,H-130,240,68,'Scores','#3fae49',()=>go('scores'),31,1);else if(!vw){btn(W/2-120,H-176,240,68,'Race again','#ff5c39',()=>go('race'),31,1);btn(W/2-120,H-94,240,60,'Next track','#3fae49',()=>{trk=(trk+1)%5;go('race')},27)}}}};
 
 /* dress up */
 let back='title',tab='hat';
@@ -885,6 +921,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.c
   // A new version is ready: show it next time the player is on the title screen, never mid-game.
   let once;sw.addEventListener('controllerchange',()=>{if(had&&!once)once=setInterval(()=>{if(scene==='title'){clearInterval(once);save();location.reload()}},1000)});
 }
-if(location.protocol==='file:')window.__g={go,get warm(){return warm.length},skunk,get S3(){return S3},set S3(v){S3=v},get gfx(){return gfx},get slow(){return slow},listen,mouth,camera,bends,backsk,get RG(){return RG},get cam(){return cam},get mic(){return mic},get voice(){return voice},get free(){return free},sv:()=>sv,S,get q(){return q},get m(){return m},get r(){return r},get lite(){return lite},set trk(v){trk=v},get B(){return B},get scene(){return scene}};
+if(location.protocol==='file:')window.__g={go,get warm(){return warm.length},skunk,get S3(){return S3},set S3(v){S3=v},get gfx(){return gfx},get slow(){return slow},listen,mouth,camera,bends,backsk,get RG(){return RG},get cam(){return cam},get mic(){return mic},get voice(){return voice},get free(){return free},sv:()=>sv,S,get q(){return q},get m(){return m},get r(){return r},get lite(){return lite},get trk(){return trk},set trk(v){trk=v},get B(){return B},get scene(){return scene}};
 }
 </script></body></html>
