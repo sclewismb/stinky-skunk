@@ -25,8 +25,9 @@ with P() as p:
     c.evaluate("__g.trk=0;__g.sv().coins=0;__g.go('race')");c.wait_for_function('__g.r.n<=0',timeout=20000);c.wait_for_timeout(700)
     x0=c.evaluate('__g.r.p.x');t=x.new_cdp_session(c);t.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':330,'y':500}]});c.wait_for_timeout(500)
     c.screenshot(path=str(SHOTS/'race.png'));t.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});c.wait_for_timeout(60);x1=c.evaluate('__g.r.p.x');ok(x1>x0+40,'holding the right side steers right',f'{x0:.0f} to {x1:.0f}')
+    c.evaluate("__g.r.it=__g.r.it.filter(i=>i.k!=='can')") # or a can refills the button straight after it is used
     for k,test in[('soda','p.boost>1.5'),('lid','p.sh>7'),('banana','it.some(i=>i.mine)'),('chili','riv.some(a=>a.spin>0)')]:
-        c.evaluate("k=>{__g.r.gear=k}",k);c.wait_for_timeout(120);c.touchscreen.tap(195,690);c.wait_for_timeout(120);ok(c.evaluate(f'(()=>{{const {{p,it,riv,gear}}=__g.r;return !gear&&{test}}})()'),k+' button works')
+        c.evaluate("k=>{__g.r.gear=k;__g.r.riv.forEach(a=>a.spin=0)}",k);c.wait_for_timeout(120);c.touchscreen.tap(195,690);c.wait_for_timeout(120);ok(c.evaluate(f'(()=>{{const {{p,it,riv,gear}}=__g.r;return !gear&&{test}}})()'),k+' button works',c.evaluate('[__g.r.it.filter(i=>i.mine).length,__g.r.riv.filter(a=>a.spin>0).length]'))
     n=c.evaluate("()=>{const r=__g.r;r.p.d=19200*3-100;const s=__g.sv();return s.coins}");c.wait_for_timeout(1600);q=c.evaluate('[__g.r.end>0,__g.sv().coins,__g.r.win,__g.sv().kart[0],JSON.parse(localStorage.getItem("stinky-skunk")).kart[0]]')
     ok(q[0] and q[1]>=n+q[2] and q[3]==q[4]>0,'finishing pays coins and saves the best place',q);c.screenshot(path=str(SHOTS/'race-end.png'))
     c.touchscreen.tap(195,720);c.wait_for_timeout(300);ok(c.evaluate("__g.r.end===0&&__g.scene==='race'"),'Next track starts another race')
