@@ -572,10 +572,11 @@ S.pet={init(){free=null;m={r:'',l:0,hop:0,sq:0,n:0,last:'',ago:9,rub:0,pur:0,idl
     if(r==='dizzy')for(let i=0;i<5;i++)star(W/2+cos(t*5+i*1.26)*105,cy-165+sin(t*5+i*1.26)*20,13,'#ffe14d',3);
     const bs=mic?(mic.on?"I'm listening!":'Tap yes to talk!'):bub.l>0?bub.s:'';
     if(bs){g.font='22px "Lilita One",sans-serif';const w=Math.min(W-150,g.measureText(bs).width+34),y=cy-214;R(W/2-w/2,y-23,w,46,23,'#fff',4);P(`M${W/2-12} ${y+20} L${W/2} ${y+38} L${W/2+12} ${y+20}`,'#fff',4);g.fillStyle='#fff';g.fillRect(W/2-12,y+12,24,9);T(bs,W/2,y+1,Math.min(22,22*(w-20)/(g.measureText(bs).width||1)),K)}
-    // the camera switch, with a little mirror so it is always clear what the camera sees
-    {const x=Math.max(8,W/2-300),y=192,on=!!cam;btn(x,y,92,44,'',on?'#3fae49':'#c07bdd',camera);at(x+24,y+22,1,()=>{R(-14,-8,28,19,4,'#fff',2);R(-6,-13,12,6,2,'#fff',2);E(0,2,6,6,on?'#3fae49':'#8d86a0',2);if(!on)P('M-15 -14 L15 13','',4,'#e8323f')});T(on?'On':'Off',x+64,y+24,21,'#fff','center',6);
-      if(on){const v=cam.v,h=v&&v.videoWidth?Math.min(100,92*v.videoHeight/v.videoWidth):60;R(x,y+54,92,h,8,'#222',4);if(v&&v.videoWidth){const k=v.videoHeight/v.videoWidth>100/92?92/v.videoWidth:h/v.videoHeight,sw=92/k,sh=h/k;g.save();g.beginPath();g.roundRect(x+2,y+56,88,h-4,6);g.clip();g.translate(x+92,y+54);g.scale(-1,1);g.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,92,h);g.restore()}
-        if(!cam.on)T('Loading'+'...'.slice(0,1+(t*2|0)%3),x+46,y+54+h/2,17,'#fff','center',5)}else T('Copy me',x+46,y+60,17,'#fff','center',5)}
+    // the camera switch: it flashes slowly the whole time the camera is on, so that is always clear
+    {const x=Math.max(8,W/2-300),y=192,on=!!cam,f=on?calm?1:.5+.5*sin(t*4.5):0;btn(x,y,92,44,'',on?'#3fae49':'#c07bdd',camera);
+      if(on){g.globalAlpha=f*.6;R(x+3,y+3,86,38,BLK?2:16,'#f4ff7a');g.globalAlpha=1}
+      at(x+24,y+22,1,()=>{R(-14,-8,28,19,4,'#fff',2);R(-6,-13,12,6,2,'#fff',2);E(0,2,6,6,on?'#e8323f':'#8d86a0',2);if(!on)P('M-15 -14 L15 13','',4,'#e8323f')});T(on?'On':'Off',x+64,y+24,21,'#fff','center',6);
+      T(!on?'Copy me':cam.on?'Copying!':'Loading'+'...'.slice(0,1+(t*2|0)%3),x+46,y+60,17,'#fff','center',5)}
     top();whoSwitch();const w=Math.min(W-16,560),x0=W/2-w/2,bw=(w-24)/4,by=H-186;
     btn(x0,by,bw,60,'Dress up','#9b4fe0',()=>{back='pet';go('closet')},18);
     btn(x0+bw+8,by,bw,60,mic?'Stop':'Talk',mic?'#e8323f':'#2f8cff',listen,25);if(mic&&mic.on)bar(x0+bw+18,by-26,bw-20,Math.min(1,mic.lv*7),'#ff5c39');

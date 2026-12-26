@@ -33,7 +33,7 @@ Every part of that is in the game. Keep it all when changing things.
 - Test: `python tests/pet.py`.
 
 ## The camera copycat (`copycat.js`, `camera/`)
-- Off until someone taps the switch on the pet screen, and off again on tapping it, leaving that screen or leaving the app. It is never remembered as on. A small mirror shows what the camera sees while it is on.
+- Off until someone taps the switch on the pet screen, and off again on tapping it, leaving that screen or leaving the app. It is never remembered as on. The button flashes slowly the whole time it is on; keep that, as the family chose it instead of showing the camera picture.
 - **Pictures must never be saved or sent.** `camera()` in `index.html` passes them to `copycat.js` (a worker on the same device), which returns a few numbers. The worker blocks every request except reading the game's own files. Keep that.
 - `camera/` is Google's MediaPipe 0.10.21, unchanged. **Do not update to 1.x: it sends usage statistics to Google.** The files are about 19 MB, so they are fetched only when the camera is first used, then kept for offline play in their own cache (`CAMERA` in `sw.js`; change its number only if those files change).
 - `camStep()` smooths the numbers into `cam`, and `o.cam` poses him in `skunk3d.js` and `blocks3d.js`. Everything is mirrored. The face is read from a zoomed-in crop of the head, so it works from far enough back to see the arms.
