@@ -238,6 +238,7 @@ function dress(w) { for (const k in slots) { const id = w[k]; for (const n in wo
 const FURC = { black: ['#1b1920', '#5d5668'], purple: ['#5a22b4', '#a77be8'], blue: ['#0f58bd', '#6db4ff'], pink: ['#e0337f', '#ff9dc8'], green: ['#1c7d2c', '#7fdc88'], rainbow: ['#ffffff', '#fff0b8'] };
 
 /* ---------- pose and picture ---------- */
+let alt = null; // another skunk to show instead: { root, pose } (see blocks3d.js)
 const LC = C('#000'); let quality = 1; setShells(1);
 function pose(o, w, t) {
   const f = FURC[w.fur] || FURC.black, lk = o.look || [sin(t * .6) * .35, 0], talk = o.eat ? .3 + abs(sin(t * 18)) * .6 : o.talk || 0, walk = o.walk ? sin(t * 14) : 0;
@@ -256,18 +257,18 @@ function pose(o, w, t) {
 // Photographs any other model on its own. b is the square it fills in game units (y down); out is the canvas to draw on.
 function sprite(o, b, px, out) {
   const need = px + 4; if (need > size) { size = need; R.setSize(size, size, false); }
-  const d = b.s / 2 / Math.tan(FOV * PI / 360), p = cam.position.clone(), n = cam.near, f = cam.far; root.visible = false; scene.add(o);
+  const d = b.s / 2 / Math.tan(FOV * PI / 360), p = cam.position.clone(), n = cam.near, f = cam.far; root.visible = false; if (alt) alt.root.visible = false; scene.add(o);
   cam.position.set(b.x + b.s / 2, -(b.y + b.s / 2), d); cam.near = d * .5; cam.far = d * 1.6; cam.updateProjectionMatrix();
   R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - need, need, need); R.clear(); R.setScissor(0, size - px, px, px); R.render(scene, cam);
-  scene.remove(o); root.visible = true; cam.position.copy(p); cam.near = n; cam.far = f; cam.updateProjectionMatrix();
+  scene.remove(o); root.visible = !alt; if (alt) alt.root.visible = true; cam.position.copy(p); cam.near = n; cam.far = f; cam.updateProjectionMatrix();
   out.width = out.height = px; out.getContext('2d').drawImage(cv, 0, 0, px, px, 0, 0, px, px);
 }
 return {
-  cv, BOX, sprite, kit: { T3, V, C, fur: (...a) => { const m = fur(...a); furs[furs.length - 1].fixed = 1; return m; }, blob, limb, seam, mat, mesh, group, ball, lathe, tube, ext, starShape, canvasTex, gold, steel, smooth, EYEM, MAKE, setShells: () => { for (const f of furs) if (f.fixed && !f.done) { f.done = 1; const n = f.shells, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } } }, get lost() { return lost; },
+  cv, BOX, sprite, kit: { T3, V, C, fur: (...a) => { const m = fur(...a); furs[furs.length - 1].fixed = 1; return m; }, blob, limb, seam, mat, mesh, group, ball, lathe, tube, ext, starShape, canvasTex, gold, steel, smooth, EYEM, MAKE, setShells: () => { for (const f of furs) if (f.fixed && !f.done) { f.done = 1; const n = f.shells, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } } }, get lost() { return lost; }, set alt(a) { alt = a; root.visible = false; scene.add(a.root); },
   // Sets the canvas size once, up front: changing it later pauses the game
   room(px) { size = max(size, Math.round(px) + 4); R.setSize(size, size, false); },
   // Draws him px wide in the corner of cv. Copy it out straight away.
-  shot(o, w, t, px) { px = max(32, Math.round(px)); if (px + 4 > size) { size = px + 4; R.setSize(size, size, false); } pose(o, w, t); R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - px - 4, px + 4, px + 4); R.clear(); /* a little extra, so an older bigger picture never shows at the edge */ R.setScissor(0, size - px, px, px); R.render(scene, cam); return px; },
+  shot(o, w, t, px) { px = max(32, Math.round(px)); if (px + 4 > size) { size = px + 4; R.setSize(size, size, false); } (alt ? alt.pose : pose)(o, w, t); R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - px - 4, px + 4, px + 4); R.clear(); /* a little extra, so an older bigger picture never shows at the edge */ R.setScissor(0, size - px, px, px); R.render(scene, cam); return px; },
   get quality() { return quality; }, set quality(q) { quality = q; setShells(q); }
 };
 } };

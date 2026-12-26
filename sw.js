@@ -1,8 +1,8 @@
 // Lets the game open with no internet after the first visit.
 // CHANGE THE NUMBER every time the game is published: that is how an
 // already-open game notices there is a new version.
-const CACHE = 'stinky-skunk-v5';
-const FILES = ['./', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'lib/three.min.js', 'skunk3d.js', 'props3d.js',
+const CACHE = 'stinky-skunk-v6';
+const FILES = ['./', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'lib/three.min.js', 'skunk3d.js', 'props3d.js', 'blocks3d.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

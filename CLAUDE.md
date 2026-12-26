@@ -44,6 +44,15 @@ Every part of that is in the game. Keep it all when changing things.
 - Streets and rooms are painted once by `backdrop()` (`scenery()`, `room()`, `petRoom()`). Never paint those every frame.
 - Tests need a graphics chip: without one the 3D is slow and timings fail.
 
+## The block look (`blocks3d.js`)
+Brooks asked for a Minecraft theme. The game opens in a block world; the button on the title screen switches between Blocks and Fluffy (`sv.look`, then the page reloads). Both looks must keep working. It is our own block art: never use Minecraft's name, logo, characters, textures, font or sounds.
+- `BLK` in `index.html` is true in the block look. `Blocks3D()` replaces the models in `props3d.js` (same names) and gives `S3.alt` a block skunk.
+- `vox()` turns any 3D model into cubes by itself, so new trash, food, furniture and hats need no extra work (`CELL` sets the cube size). Animals, karts, trees and the skunk are built by hand from boxes with `B()`. A new mob needs a block version there, or it gets the automatic one with no movement.
+- The block skunk's face is a 16 x 13 picture painted by `faceTex()`. Face items and outfits are in `WEAR`; a new one needs a row in `WEAR` and `KIND`.
+- `blockScene()` and `blockRoom()` paint streets and rooms; `chunky()` turns any backdrop into big pixels. `pixT()` draws the pixel letters from `PX` (text with a letter not in `PX` uses the normal font).
+- In the block look, `roundRect`, `ellipse` and `arc` are changed to draw square shapes. Only full circles are affected.
+- The tests run in the block look, because it is the default.
+
 ## Stinky Kart (racing)
 Opened by the Race buttons on the title and pet screens: `karts` (pick a track) -> `race`. It is our own kart game: don't copy names, characters, tracks or items from other racing games.
 - Tracks: one row in `KT` per row in `LV` (road colours, roadside things, how hard each of the 8 stretches bends, hill height). All are open from the start. 3 laps, about a minute.
@@ -79,7 +88,7 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
