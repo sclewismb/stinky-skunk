@@ -48,17 +48,25 @@ Every part of that is in the game. Keep it all when changing things.
 Brooks asked for a Minecraft theme. The game opens in a block world; the button on the title screen switches between Blocks and Fluffy (`sv.look`, then the page reloads). Both looks must keep working. It is our own block art: never use Minecraft's name, logo, characters, textures, font or sounds.
 - `BLK` in `index.html` is true in the block look. `Blocks3D()` replaces the models in `props3d.js` (same names) and gives `S3.alt` a block skunk.
 - `vox()` turns any 3D model into cubes by itself, so new trash, food, furniture and hats need no extra work (`CELL` sets the cube size). Animals, karts, trees and the skunk are built by hand from boxes with `B()`. A new mob needs a block version there, or it gets the automatic one with no movement.
-- The block skunk's face is a 16 x 13 picture painted by `faceTex()`. Face items and outfits are in `WEAR`; a new one needs a row in `WEAR` and `KIND`.
+- The block skunk's face is a 32 x 26 picture painted by `faceTex()`. Face items and outfits are in `WEAR`; a new one needs a row in `WEAR` and `KIND`.
 - `blockScene()` and `blockRoom()` paint streets and rooms; `chunky()` turns any backdrop into big pixels. `pixT()` draws the pixel letters from `PX` (text with a letter not in `PX` uses the normal font).
 - In the block look, `roundRect`, `ellipse` and `arc` are changed to draw square shapes. Only full circles are affected.
+- Brooks wants greens, browns and greys here, not pinks, purples or reds. `EARTH` swaps the fluffy look's colours for backgrounds and buttons; the `if(BLK)` lines after `LV` and `KT` do it for streets and tracks.
 - The tests run in the block look, because it is the default.
+
+## Brooks and Dadda
+The switch on the title and pet screens (`whoSwitch()`) changes who is playing: `sv.wear.who` is `brooks` or `dadda`, and `KID` is the name used on screen and in speech. Each keeps his own clothes (`sv.other` holds the one not playing); coins, level and race places are shared.
+- Both are still skunks, with a few features taken from family photos. Brooks: brown hair with dark pink streaks, blue-green eyes, a grin with a gap, Christmas tree pyjamas. Dadda: brown hair, black glasses, stubble, blue hoodie, blue kart with a D. The photos are not in the project: never add them, and put no brand logos on the clothes.
+- `S3.wearing()` decides what shows: a hat hides the hair, shades hide the glasses, the jersey and trash can hide the pyjamas or hoodie. The parts are `hairB`, `hairD`, `specs`, `pjs` and `hoodie` in `MAKE` (`skunk3d.js`) and `WEAR` (`blocks3d.js`), with simple versions in `skunkFlat()`.
+- Test: `python tests/who.py`.
 
 ## Stinky Kart (racing)
 Opened by the Race buttons on the title and pet screens: `karts` (pick a track) -> `race`. It is our own kart game: don't copy names, characters, tracks or items from other racing games.
 - Tracks: one row in `KT` per row in `LV` (road colours, roadside things, how hard each of the 8 stretches bends, hill height). All are open from the start. 3 laps, about a minute.
 - Karts drive themselves; hold a side (or arrow keys) to steer, tap the green button (or Space) to use the pick-up in `GEAR`. With no steering the kart stays on the road. Every place wins coins (`PRIZE`), so nobody loses.
 - `RIV`: each rival tries to stay a set distance ahead, shrinking to level by the end, so there is always someone to chase. Good driving wins.
-- `S.race.draw` works out the road pieces, then `paintRoad()` draws them with the graphics chip (2D shapes if there is no 3D). Many slanted shapes on the 2D canvas were very slow.
+- For speed, the sky (`drawSky()`) and the road (`piece()`, `roadEnd()`) are separate layers under the game's canvas, in `#under`. Many slanted shapes on the 2D canvas were very slow, so keep them out of races.
+- `lite` (0 to 2) simplifies races on slow devices: less distance and a slightly softer picture. Touch devices start at 1. `paceRace()` raises it and it is remembered in `stinky-skunk-lite`. `steady()` evens out the time between frames.
 - The skunk's back comes from `rider()`, which reuses photographed poses. Kart and driver models are `k-...` in `props3d.js`, with `flatKart` and `flatSide` as the flat versions. `keep` stops pictures being retaken as things get closer.
 - Test: `python tests/race.py` runs 60 fast practice races with good, wild and hands-off drivers, then checks touch, pick-ups and the prize.
 
@@ -88,7 +96,7 @@ Opened by the Race buttons on the title and pet screens: `karts` (pick a track) 
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur}, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, look, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 

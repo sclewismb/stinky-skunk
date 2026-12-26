@@ -47,7 +47,7 @@ void main(){ vec3 p=position;
   vec4 e=modelViewMatrix*vec4(p,1.); vE=e.xyz; vN=normalMatrix*normal; vC=normalMatrix*(comb+normal*.35); gl_Position=projectionMatrix*e; }`;
 const FURF = `
 precision highp float;
-uniform vec3 uC,uC2,uW; uniform float uRb,uOpen,uBlush,uMud,uDen,uYaw; varying vec3 vP,vN,vC,vE; varying float vH; varying vec2 vT;
+uniform vec3 uC,uC2,uW; uniform float uGap,uStub,uRb,uOpen,uBlush,uMud,uDen,uYaw; varying vec3 vP,vN,vC,vE; varying float vH; varying vec2 vT;
 
 #if PART==6
 varying vec3 vK;
@@ -59,7 +59,7 @@ void main(){
   vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vP*uDen; float aa=min(.3,length(fwidth(vP))*uDen*.55); vec3 c=floor(q),f=fract(q)-.5; vec4 r=hash(c); f+=(r.xyz-.5)*.45; float h=vH,al=1.;
   vec3 p=vP+(r.xyz-.5)*2.2; vec3 base=uC; float gloss=1.;
 #if PART==0
-  vec2 mc=vec2(0.,-19.8-uOpen*3.); vec2 ms=vec2(5.+uOpen*5.,.2+uOpen*6.6); float me=uOpen>.03&&vP.z>8.?length((vP.xy-mc)/ms):9.;
+  vec2 mc=vec2(0.,-19.8-uOpen*3.); vec2 ms=vec2(5.+uOpen*5.+uGap*4.,.2+uOpen*6.6); float me=uOpen>.03&&vP.z>8.?length((vP.xy-mc)/ms):9.;
   if(me<1.&&h>0.)discard;
   float line=9.; if(vP.z>8.){ float ax=abs(vP.x); line=abs(vP.y-(-20.5+.062*(ax-6.)*(ax-6.)-.4)); line=ax<14.?line:9.; if(ax<.9&&vP.y>-19.&&vP.y<-11.)line=min(line,ax*1.1); }
   if(line<.75&&h>0.)discard;
@@ -69,6 +69,7 @@ void main(){
   float sw=mix(2.2,10.,smoothstep(0.,30.,p.y))*smoothstep(-12.,2.,p.y); float w=smoothstep(sw+.8,sw-.8,abs(p.x));
   vec2 m=(vec2(abs(p.x),p.y)-vec2(9.5,-15.))/vec2(17.,12.5); w=max(w,smoothstep(1.06,.94,length(m))*step(4.,p.z));
   if(uRb>.5)base=rainbow((30.-p.y)/95.); base=mix(base,uW,w);
+  base=mix(base,vec3(.16,.085,.045),uStub*w*step(4.,p.z)*smoothstep(-13.,-17.,p.y+abs(p.x)*.1)*(.45+.5*step(.45,r.x)));
   float bl=exp(-pow(length((vec2(abs(vP.x),vP.y)-vec2(20.,-12.5))/vec2(6.5,4.5)),2.))*step(0.,vP.z); base=mix(base,vec3(1.,.36,.42),bl*uBlush*.6*w);
 #elif PART==1
   if(uRb>.5)base=rainbow((8.-p.y)/95.+.36); vec2 b=(p.xy-vec2(0.,-5.))/vec2(17.,23.); base=mix(base,uC2,smoothstep(1.05,.9,length(b))*step(2.,p.z));
@@ -102,12 +103,12 @@ void main(){
 #if PART==0
   if(line<.75)col=mix(vec3(.03,.012,.02),col,smoothstep(.35,.75,line)*.5);
   if(me<1.){ vec2 u=(vP.xy-mc)/ms; col=mix(vec3(.05,.004,.012),vec3(.24,.02,.045),smoothstep(.2,-1.,u.y)); float tg=length((u-vec2(0.,-.85))/vec2(.72,.75)); col=mix(col,vec3(.86,.2,.26)*(.72+.35*smoothstep(1.,.2,tg)),smoothstep(1.,.9,tg));
-    if(uOpen>.25)col=mix(col,vec3(.93,.92,.86),smoothstep(.56,.62,u.y)*step(abs(u.x),.62)); col*=mix(.35,1.,smoothstep(1.,.8,me)); }
+    if(uOpen>.25)col=mix(col,vec3(.93,.92,.86),smoothstep(.56-uGap*.5,.62-uGap*.5,u.y)*step(abs(u.x),.62+uGap*.2)*(1.-uGap*step(.02,u.x)*step(u.x,.24))); col*=mix(.35,1.,smoothstep(1.,.8,me)); }
 #endif
   gl_FragColor=vec4(col,al);
   #include <colorspace_fragment>
 }`;
-const U = { uC: { value: C('#000') }, uC2: { value: C('#000') }, uW: { value: C('#f6f1ea') }, uRb: { value: 0 }, uOpen: { value: 0 }, uBlush: { value: 0 }, uMud: { value: 0 }, uT: { value: 0 } };
+const U = { uC: { value: C('#000') }, uC2: { value: C('#000') }, uW: { value: C('#f6f1ea') }, uGap: { value: 0 }, uStub: { value: 0 }, uRb: { value: 0 }, uOpen: { value: 0 }, uBlush: { value: 0 }, uMud: { value: 0 }, uT: { value: 0 } };
 const furs = [];
 // len(p) scales hair length at a point, comb(p) is the way it lies
 function fur(geo, part, len, shells, o = {}) {
@@ -152,10 +153,10 @@ const nose = mesh(blob(p => { const y = p.y; p.x *= 6.6 * (1 + y * .28); p.y *= 
 for (const s of [-1, 1]) { const n = ball(1.15, mat('#5e1526', .7), s * 2.6, -10, 39.3); n.scale.set(1.2, .8, .7); head.add(n); }
 
 /* eyes */
-const EYEM = new T3.ShaderMaterial({ uniforms: { uDil: { value: 1 } }, vertexShader: `varying vec3 vO,vN; void main(){vO=normalize(position);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `precision highp float; uniform float uDil; varying vec3 vO,vN; void main(){ vec3 N=normalize(vN),o=normalize(vO); float a=acos(clamp(o.z,-1.,1.)),g=atan(o.y,o.x);
+const EYEM = new T3.ShaderMaterial({ uniforms: { uDil: { value: 1 }, uSea: { value: 0 } }, vertexShader: `varying vec3 vO,vN; void main(){vO=normalize(position);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `precision highp float; uniform float uDil,uSea; varying vec3 vO,vN; void main(){ vec3 N=normalize(vN),o=normalize(vO); float a=acos(clamp(o.z,-1.,1.)),g=atan(o.y,o.x);
     vec3 c=vec3(.93,.92,.9); c=mix(c,vec3(.8,.62,.6),smoothstep(.75,1.25,a)*.6); float I=.63,P=.36*uDil;
-    float st=.5+.5*sin(g*46.+sin(g*17.)*2.); vec3 ir=mix(vec3(.42,.19,.04),vec3(.13,.05,.012),smoothstep(P,I,a)); ir=mix(ir,vec3(.85,.45,.1),smoothstep(I,P,a)*(.25+.4*st)); ir*=1.+.9*smoothstep(.2,-.7,o.y/max(.01,sin(a))*.8); ir*=smoothstep(I+.01,I-.09,a)*.85+.15;
+    float st=.5+.5*sin(g*46.+sin(g*17.)*2.); vec3 ir=mix(vec3(.42,.19,.04),vec3(.13,.05,.012),smoothstep(P,I,a)); ir=mix(ir,vec3(.85,.45,.1),smoothstep(I,P,a)*(.25+.4*st)); ir=mix(ir,vec3(.16,.42,.42)*(.55+.75*st)*(1.-.6*smoothstep(P,I,a)),uSea); ir*=1.+.9*smoothstep(.2,-.7,o.y/max(.01,sin(a))*.8); ir*=smoothstep(I+.01,I-.09,a)*.85+.15;
     c=mix(ir,c,smoothstep(I-.015,I+.015,a)); c=mix(vec3(.006,.005,.01),c,smoothstep(P-.02,P+.02,a));
     float d=dot(N,normalize(vec3(-.4,.6,.8)))*.5+.5; c*=.35+.8*d; c*=1.-.5*smoothstep(.3,.85,N.y);
     float h=smoothstep(.2,.155,length((N.xy-vec2(-.24,.3))*vec2(1.,1.1))); h=max(h,.75*smoothstep(.095,.06,length(N.xy-vec2(.27,-.26)))); c=mix(c,vec3(1.),h); c+=pow(max(0.,1.-N.z),4.)*vec3(.2,.26,.36);
@@ -228,12 +229,26 @@ const MAKE = {
   jersey() { const t = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#c9152b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, h * .69, w, h * .07); g.fillStyle = '#16275c'; g.fillRect(0, h * .765, w, h * .035); g.font = `${h * .33}px "Lilita One","Arial Black",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.lineJoin = 'round'; g.strokeStyle = '#16275c'; g.fillStyle = '#fff'; g.save(); g.translate(w * .5, h * .5); g.strokeText('B', 0, 0); g.fillText('B', 0, 0); g.restore(); });
     const g = new T3.SphereGeometry(1, 72, 48, -PI / 2, PI * 2, .55, 1.85), a = g.attributes.position, p = V(0, 0, 0); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); bodyFn(p); const low = smooth(5, -25, p.y); a.setXYZ(i, p.x * (1.13 + low * .06), p.y * 1.02, p.z * (1.15 + low * .07)); } { const q = g.attributes.position; } g.computeVertexNormals(); seam(g);
     const m = mat('#fff', .82, 0, { map: t, ...two }); return group(mesh(g, m)); },
+  // The family's own bits: hair, glasses, pyjamas, hoodie
+  hairB() { return hair(5.5, 29, 13, 28, 24, (p, i) => { const k = sin(p.x * .75 + p.z * .3) + sin(p.x * .31 - 1.3), c = C('#4b3524'); if (p.z > -4 && k > .75) c.set('#8c1846'); else if (p.y < 27) c.set('#6d543c'); return c; }, (p, q) => q.set(p.x * .02 + .1, p.z > 8 ? -.75 : -.1, p.z > 8 ? .55 : .3)); },
+  hairD() { return hair(6.5, 28, 13, 27, 25, p => C(p.y < 27 ? '#4d3b2c' : '#33241a'), (p, q) => q.set(.75, p.z > 8 ? .55 : .1, .25)); },
+  specs() { const m = mat('#08080c', .3), o = group(); for (const s of [-1, 1]) { const bx = (w, h, r, h0) => { const q = h0 || new T3.Shape(); q.moveTo(-w + r, h); q.lineTo(w - r, h); q.quadraticCurveTo(w, h, w, h - r); q.lineTo(w * .92, -h + r); q.quadraticCurveTo(w * .9, -h, w * .9 - r, -h); q.lineTo(-w * .9 + r, -h); q.quadraticCurveTo(-w * .9, -h, -w * .92, -h + r); q.lineTo(-w, h - r); q.quadraticCurveTo(-w, h, -w + r, h); return q; }; const q = bx(14.5, 11.5, 4); q.holes.push(bx(12.2, 9.3, 3, new T3.Path())); o.add(mesh(ext(q, 1.6, .5), m, s * 16, 0, 0, 0, s * .16), mesh(new T3.BoxGeometry(2, 3.4, 34), m, s * 31, 6, -19, 0, s * -.12)); } o.add(mesh(new T3.BoxGeometry(5, 2.6, 2.4), m, 0, 5, 1.6)); o.position.set(0, 4, 35); return o; },
+  pjs() { return shirt((g, w, h) => { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { const x = i * 64 + 14; g.fillStyle = '#b81d31'; g.fillRect(x, 0, 7, h); g.fillRect(x + 11, 0, 7, h); for (let j = 0; j < 6; j++) tree(g, x + 40, j * 90 + (i % 2) * 45, 15); } g.fillStyle = '#d9d2c2'; g.fillRect(w / 2 - 3, 0, 6, h); g.fillStyle = '#b81d31'; g.beginPath(); g.moveTo(w / 2 - 78, 0); g.lineTo(w / 2, h * .5); g.lineTo(w / 2 + 78, 0); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(w / 2 - 66, 0); g.lineTo(w / 2, h * .44); g.lineTo(w / 2 + 66, 0); g.fill(); g.globalCompositeOperation = 'source-over'; }); },
+  hoodie() { const b = mat('#1469b4', .85), k = mat('#15161c', .7), o = group(shirt((g, w, h) => { g.fillStyle = '#1469b4'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(5,30,70,.35)'; g.fillRect(0, h * .9, w, h * .1); g.strokeStyle = 'rgba(5,30,70,.5)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2 - 70, h * .82); g.lineTo(w / 2 - 48, h * .55); g.lineTo(w / 2 + 48, h * .55); g.lineTo(w / 2 + 70, h * .82); g.closePath(); g.stroke(); }));
+    const c = mesh(new T3.TorusGeometry(20, 6.5, 16, 56), b, 0, 19, -1, PI / 2 + .3), h = mesh(new T3.SphereGeometry(1, 32, 24), b, 0, 15, -21); h.scale.set(21, 15, 9); o.add(c, h); for (const s of [-1, 1]) o.add(mesh(tube([[s * 6, 14, 24], [s * 7, 5, 28], [s * 7.5, -7, 30.5]], 1.1, 16), k), ball(1.7, k, s * 7.5, -8, 30.6)); return o; },
   cape() { const n = 40, k = 24, p = [], ix = []; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; for (let j = 0; j <= k; j++) { const t = j / k, a = u * (1.5 + t * .1), w = 25 + t * 28; p.push(sin(a) * w, 23 - t * 56, -cos(a) * (18 + t * 10) + sin(u * 13) * 2.4 * t + 2); } } for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
     const c = mesh(new T3.TorusGeometry(20.5, 3, 14, 56), mat('#b50f22', .55), 0, 20, 2, PI / 2 + .16); return group(mesh(g, mat('#d8142a', .5, 0, two)), c, mesh(ext(starShape(6), 1.2, .6), gold, 0, 15, 24)); }
 };
+function tree(g, x, y, r) { g.fillStyle = '#1f8a3c'; for (const [k, d] of [[.6, 0], [.85, .55], [1.1, 1.1]]) { g.beginPath(); g.moveTo(x, y - r + d * r * .7); g.lineTo(x + r * k * .8, y + d * r * .8); g.lineTo(x - r * k * .8, y + d * r * .8); g.fill(); } g.fillStyle = '#e0a52a'; g.fillRect(x - 3, y - r - 4, 6, 6); }
+function hair(len, w, h, d, y, tint, comb) { const m = fur(blob(p => { p.x *= w; p.y = p.y * h + y; p.z *= d; if (p.y < y - 3) p.y = y - 3; }, 48, 32), 6, len, 18, { tint, comb, den: 1.1 }); m.position.z = -1; return m; }
+function shirt(paint) { const t = canvasTex(1024, 512, paint), g = new T3.SphereGeometry(1, 72, 48, -PI / 2, PI * 2, .5, 1.95), a = g.attributes.position, p = V(0, 0, 0); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); bodyFn(p); const low = smooth(5, -25, p.y); a.setXYZ(i, p.x * (1.13 + low * .06), p.y * 1.02, p.z * (1.15 + low * .07)); } g.computeVertexNormals(); seam(g); return mesh(g, mat('#fff', .85, 0, { map: t, ...two, alphaTest: .5 })); }
 const worn = {}, slots = { hat: head, face: head, body: torso };
-const sleeves = arms.map(a => { const m = mesh(limb(19, 11.4, 11.2), mat('#c9152b', .82), 0, .5, 0), b = mesh(new T3.TorusGeometry(9.6, 1.5, 10, 32), mat('#fff', .8), 0, -9.6, 0, PI / 2); m.scale.set(1.04, 1, 1.04); const s = group(m, b); s.visible = false; a.add(s); return s; });
-function dress(w) { for (const k in slots) { const id = w[k]; for (const n in worn) if (worn[n].k === k) worn[n].o.visible = n === id; if (id && MAKE[id] && !worn[id]) { const o = MAKE[id](); worn[id] = { k, o }; slots[k].add(o); setShells(quality); } } sleeves.forEach(s => s.visible = w.body === 'jersey'); nose.visible = w.face !== 'nose'; }
+const SLEEVE = { jersey: ['#c9152b', '#fff', 19], pjs: ['#f3efe4', '#b81d31', 27], hoodie: ['#1469b4', '#0f4f8c', 29] }, sleeves = {};
+function sleeve(id) { const [c, e, n] = SLEEVE[id]; return arms.map(a => { let m = mat(c, .82); if (id === 'pjs') m = mat('#fff', .85, 0, { map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = e; g.fillRect(i * 64, 0, 7, h); g.fillRect(i * 64 + 11, 0, 7, h); for (let j = 0; j < 4; j++) tree(g, i * 64 + 40, j * 70 + (i % 2) * 35, 11); } }) }); const k = mesh(limb(n, 11.4, 11.2), m, 0, .5, 0), b = mesh(new T3.TorusGeometry(9.6, 1.5, 10, 32), mat(e, .8), 0, -n * .5 - .1 - (n > 19 ? n * .25 : 0), 0, PI / 2); k.scale.set(1.04, 1, 1.04); const s = group(k, b); a.add(s); return s; }); }
+// What he really has on: his clothes, plus Brooks's or Dadda's own hair, glasses and top where nothing covers them
+function wearing(w) { const d = w.who === 'dadda', p = d || w.who === 'brooks'; return { hat: w.hat || (p ? d ? 'hairD' : 'hairB' : ''), face: w.face, body: w.body, specs: d && w.face !== 'shades' && w.face !== 'stars' ? 'specs' : '', top: p && w.body !== 'jersey' && w.body !== 'trash' ? d ? 'hoodie' : 'pjs' : '' }; }
+Object.assign(slots, { specs: head, top: torso });
+function dress(w0) { const w = wearing(w0); for (const k in slots) { const id = w[k]; for (const n in worn) if (worn[n].k === k) worn[n].o.visible = n === id; if (id && MAKE[id] && !worn[id]) { const o = MAKE[id](); worn[id] = { k, o }; slots[k].add(o); setShells(quality); } } for (const id in SLEEVE) { const on = w.body === id || w.top === id; if (on && !sleeves[id]) sleeves[id] = sleeve(id); if (sleeves[id]) sleeves[id].forEach(s => s.visible = on); } nose.visible = w.face !== 'nose'; }
 
 const FURC = { black: ['#1b1920', '#5d5668'], purple: ['#5a22b4', '#a77be8'], blue: ['#0f58bd', '#6db4ff'], pink: ['#e0337f', '#ff9dc8'], green: ['#1c7d2c', '#7fdc88'], rainbow: ['#ffffff', '#fff0b8'] };
 
@@ -242,7 +257,7 @@ let alt = null; // another skunk to show instead: { root, pose } (see blocks3d.j
 const LC = C('#000'); let quality = 1; setShells(1);
 function pose(o, w, t) {
   const f = FURC[w.fur] || FURC.black, lk = o.look || [sin(t * .6) * .35, 0], talk = o.eat ? .3 + abs(sin(t * 18)) * .6 : o.talk || 0, walk = o.walk ? sin(t * 14) : 0;
-  U.uC.value.set(f[0]); U.uC2.value.set(f[1]); U.uRb.value = w.fur === 'rainbow' ? 1 : 0; U.uOpen.value = min(1, talk); U.uBlush.value = o.blush ? 1 : o.happy ? .6 : 0; U.uMud.value = o.mud || 0; U.uT.value = t; dress(w);
+  U.uC.value.set(f[0]); U.uC2.value.set(f[1]); U.uRb.value = w.fur === 'rainbow' ? 1 : 0; const kid = w.who === 'brooks', dad = w.who === 'dadda'; U.uGap.value = kid ? 1 : 0; U.uStub.value = dad ? 1 : 0; EYEM.uniforms.uSea.value = kid || dad ? 1 : 0; U.uOpen.value = min(1, kid ? max(.34, talk) : talk); U.uBlush.value = o.blush ? 1 : o.happy ? .6 : 0; U.uMud.value = o.mud || 0; U.uT.value = t; dress(w);
   lidM.color.set(w.fur === 'rainbow' ? '#ff7a1c' : f[0]).lerp(LC.set(f[1]), .4);
   let lid = o.shut ? 1 : o.happy ? 0 : o.dizzy ? .35 : o.sleepy ? .62 : .04; if (!o.shut && !o.happy && (t * .4 % 1) < .05) lid = 1; const low = lid === 1 ? .7 : o.happy ? .5 : o.dizzy ? .25 : 0;
   eyes.forEach((e, i) => { e.up.rotation.x = -1.12 + lid * 1.42; e.lo.rotation.x = PI + .95 - low * 1.0; e.lo.rotation.y = 0; const a = t * 9 + i * 2; e.b.rotation.set(o.dizzy ? sin(a) * .4 : lk[1] * .3 - .02, o.dizzy ? cos(a) * .4 : lk[0] * .42 - (i ? 1 : -1) * .1, 0); });
@@ -256,7 +271,7 @@ function pose(o, w, t) {
 }
 // Photographs any other model on its own. b is the square it fills in game units (y down); out is the canvas to draw on.
 function sprite(o, b, px, out) {
-  const need = px + 4; if (need > size) { size = need; R.setSize(size, size, false); }
+  EYEM.uniforms.uSea.value = 0; const need = px + 4; if (need > size) { size = need; R.setSize(size, size, false); }
   const d = b.s / 2 / Math.tan(FOV * PI / 360), p = cam.position.clone(), n = cam.near, f = cam.far; root.visible = false; if (alt) alt.root.visible = false; scene.add(o);
   cam.position.set(b.x + b.s / 2, -(b.y + b.s / 2), d); cam.near = d * .5; cam.far = d * 1.6; cam.updateProjectionMatrix();
   R.setScissorTest(true); R.setViewport(0, size - px, px, px); R.setScissor(0, size - need, need, need); R.clear(); R.setScissor(0, size - px, px, px); R.render(scene, cam);
@@ -264,7 +279,7 @@ function sprite(o, b, px, out) {
   out.width = out.height = px; out.getContext('2d').drawImage(cv, 0, 0, px, px, 0, 0, px, px);
 }
 return {
-  cv, BOX, sprite, kit: { T3, V, C, fur: (...a) => { const m = fur(...a); furs[furs.length - 1].fixed = 1; return m; }, blob, limb, seam, mat, mesh, group, ball, lathe, tube, ext, starShape, canvasTex, gold, steel, smooth, EYEM, MAKE, setShells: () => { for (const f of furs) if (f.fixed && !f.done) { f.done = 1; const n = f.shells, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } } }, get lost() { return lost; }, set alt(a) { alt = a; root.visible = false; scene.add(a.root); },
+  cv, BOX, sprite, wearing, kit: { T3, V, C, fur: (...a) => { const m = fur(...a); furs[furs.length - 1].fixed = 1; return m; }, blob, limb, seam, mat, mesh, group, ball, lathe, tube, ext, starShape, canvasTex, gold, steel, smooth, EYEM, MAKE, setShells: () => { for (const f of furs) if (f.fixed && !f.done) { f.done = 1; const n = f.shells, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = i / n; f.g.setAttribute('shell', new T3.InstancedBufferAttribute(a, 1)); f.g.instanceCount = n; } } }, get lost() { return lost; }, set alt(a) { alt = a; root.visible = false; scene.add(a.root); },
   // Sets the canvas size once, up front: changing it later pauses the game
   room(px) { size = max(size, Math.round(px) + 4); R.setSize(size, size, false); },
   // Draws him px wide in the corner of cv. Copy it out straight away.

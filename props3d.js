@@ -128,7 +128,7 @@ function kart(c, plate, rider) { const o = group(), b = group(), m = mat(c, .25,
   if (rider) { rider.position.set(0, 18, 0); b.add(rider); } const r = group(o); r.rotation.x = .24; const top = group(r);
   return Object.assign(top, { pose(f) { const s = f === 1 ? 1 : f === 2 ? -1 : 0; o.rotation.y = s * .3; b.rotation.z = -s * .05; if (rider) rider.rotation.z = f === 3 ? .3 : s * .14; wh.forEach(w => w.h.rotation.y = w.front ? s * .3 : 0); } }); }
 const seat = (n, c, p, make) => def('k-' + n, -72, -92, 144, () => kart(c, p, make && make()), pose);
-seat('skunk', '#58c43a', 'B');
+seat('skunk', '#58c43a', 'B'); seat('dadda', '#2f8cff', 'D');
 const torso = (c, len = 2.6) => put(fz(ell(17, 20, 14), len, 13, c), 0, 0, 0);
 seat('raccoon', '#e8453c', '1', () => { const g = C('#737a8c'), l = C('#c9cedb'), d = C('#1d1f29'), o = group(torso('#737a8c'), put(fz(ell(20, 17, 17), 2.8, 14, g), 0, 32, 0)); for (const s of [-1, 1]) o.add(put(fz(ell(6.4, 7, 3.4), 1.8, 8, g, { w: 20, h: 14 }), s * 14, 47, 0, 0, 0, -s * .35)); o.add(furTube([[10, -8, 14], [25, -4, 20], [36, 12, 20], [38, 30, 16]], t => 3 + 6.5 * round(t), 4, 14, t => (t * 5.4 % 1) > .5 ? d : l)); return o; });
 seat('dog', '#2f8cff', '2', () => { const b = C('#b06a2c'), w = C('#f3dcc0'), o = group(torso('#b06a2c', 2), put(fz(ell(18.5, 17, 17), 2, 13, p => abs(p.x) < 3 ? w : b), 0, 32, 0), mesh(new T3.TorusGeometry(13, 2.2, 10, 40), mat('#d81e2e', .5), 0, 17, 0, PI / 2)); for (const s of [-1, 1]) o.add(put(fz(p => { const y = p.y; ell(6.6, 14, 3.4)(p); p.x *= 1 - y * .25; }, 2.2, 10, '#6b3a14', { w: 24, h: 18 }), s * 20, 28, 2, 0, 0, s * .32)); o.add(furTube([[8, -8, 14], [18, 2, 20], [22, 16, 20]], t => 4 - t * 1.6, 2.2, 9, t => t > .7 ? w : b)); return o; });
