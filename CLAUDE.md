@@ -17,7 +17,7 @@ Every part of that is in the game. Keep it all when changing things.
 - Opened as a local file, the page exposes `window.__g` for testing: `__g.go('toilet')` jumps to a scene, `__g.sv()` returns the live save (e.g. `__g.sv().coins = 999`). It is off when hosted.
 
 ## Rules for the game
-- For young kids: few words, big buttons, simple reading. New instructions go through `tell()` (shows and speaks) or `say()` (speaks only).
+- For young kids: few words, big buttons, simple reading. New instructions go through `tell()` (shows and speaks) or `say()` (speaks only). The Voice button (`voiceBtn()`, on the title and pet screens) sets `sv.quiet`, which stops the spoken words but not the other sounds.
 - No losing and no game over. A bump costs one piece of trash.
 - Gross and funny, never scary or mean.
 - All characters are original. Don't add characters, logos or art from other games or shows.
@@ -69,7 +69,7 @@ Brooks asked for a Minecraft theme. The game opens in a block world; the button 
 The switch on the title and pet screens (`whoSwitch()`) changes who is playing: `sv.wear.who` is `brooks` or `dadda`, and `KID` is the name used on screen and in speech. Each keeps his own clothes (`sv.other` holds the one not playing); coins, level and race places are shared.
 - Both are still skunks, with a few features taken from family photos. Brooks: brown hair with dark pink streaks, blue-green eyes, a grin with a gap, Christmas tree pyjamas. Dadda: brown hair, black glasses, stubble, blue hoodie, blue kart with a D. The photos are not in the project: never add them, and put no brand logos on the clothes.
 - `S3.wearing()` decides what shows: a hat hides the hair, shades hide the glasses, the jersey and trash can hide the pyjamas or hoodie. The parts are `hairB`, `hairD`, `specs`, `pjs` and `hoodie` in `MAKE` (`skunk3d.js`) and `WEAR` (`blocks3d.js`), with simple versions in `skunkFlat()`.
-- Test: `python tests/who.py`.
+- Test: `python tests/who.py`; the Voice button has `python tests/voice.py`.
 
 ## Stinky Kart (racing)
 Opened by the Race buttons on the title and pet screens: `karts` (pick a track) -> `race`. It is our own kart game: don't copy names, characters, tracks or items from other racing games.
@@ -106,7 +106,7 @@ The top button on the track screen: the five tracks in a row (`gpGo()`), points 
 ## The yard and its games
 The Yard button on the pet screen opens `yard`: a drawn garden where you tap what to play (`YARD` lists the spots). All of it sits between the `yard games start` and `yard games end` comments in `index.html`. Nobody can lose any of these games.
 - Yard layout: `YF` (fence) and `YT` (things in it), in feet. Keep it rough and made for play: never add an address, street, town, real measurements or photos.
-- Gold mine: `camp` (upgrades `UP`, the golden trash shelf) -> `mine`. Seen from above. `digMine(n)` builds a level and always leaves a dry way to the chest; `ZONE` has the looks; `light()` draws the dark and the helmet lamp. With no hearts left he just goes back to the start.
+- Gold mine: `camp` (upgrades `UP`, the golden trash shelf) -> `mine`. Seen from above. `digMine(n)` builds a level and always leaves a dry way to the chest; `ZONE` has the looks; `light()` draws the dark and the helmet lamp. With no hearts left he just goes back to the start. Three silly monsters live there (`MON`, `monsters()`): a zombie, a skeleton that throws bones and a spider that dashes. There is one in every room but the first; facing one bonks it, and it pops into gold. Brooks asked for these three only. Keep them goofy, never scary, and our own designs.
 - Mower (`mow`) and ice machine (`ice`) are the same code, `Clean`: a top layer is rubbed off a clean one, and `m.st` keeps track of the squares. Let go and it drives itself (`cleanPath()`), so it always finishes.
 - `hockey`: one or two players, first to 5 (`GOALS`). Positions are `l` along the ice and `c` across; `place()` turns them into the screen. A finger belongs to the half it first touched. A puck nobody plays goes back to the middle. No real team names, logos or adverts.
 - `stick()` is the shared thumb stick (or arrow keys), `stand3()` draws him facing any of 16 ways, `endCard()` is the finish card, `pic()` draws a model or its simple version in `PLAIN`.
@@ -140,7 +140,7 @@ The Yard button on the pet screen opens `yard`: a drawn garden where you tap wha
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, pick, boot, lamp, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, pick, boot, lamp, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
