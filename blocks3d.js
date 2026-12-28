@@ -42,7 +42,7 @@ function vox(src, s) { src.updateMatrixWorld(true); const cells = new Map(), a =
 /* ---------- models ---------- */
 const M = {}, def = (n, make, pose) => { const { x, y, s } = M0[n]; M[n] = { x, y, s, make, pose }; };
 const CELL = { 'u-hatch': 3.4, net: 3, crate: 4, trash1: 2.2, tub: 11, toilet: 11, rose: 5, bedback: 10, bedfoot: 10, bubble: 8, mud: 7, goo: 7, can: 4, pile: 5, lamp0: 5, lamp1: 5, signL: 3.4, signR: 3.4, coin: 2.6, plate: 5 };
-for (const n in M0) { const m = M0[n], s = CELL[n] || (m.s < 70 ? 3 : 4); if (m.raw) { def(n, () => { const i = group(vox(group(m.raw()), CELL[n] || (m.s < 45 ? 2.2 : 3.4))), o = group(i); o.rotation.x = m.tilt; return Object.assign(group(o), { i }); }, m.pose); continue; } def(n, () => group(vox(m.make(), s))); }
+for (const n in M0) { const m = M0[n], s = CELL[n] || (m.s < 70 ? 3 : 4); if (m.raw) { def(n, () => { const i = group(vox(group(m.raw()), CELL[n] || (m.s < 45 ? 2.2 : n[0] === 'h' ? m.s < 170 ? 3.6 : 5 : 3.4))), o = group(i); o.rotation.x = m.tilt; return Object.assign(group(o), { i }); }, m.pose); continue; } def(n, () => group(vox(m.make(), s))); }
 const W = '#f4f1ea', K = '#17131c', PK = '#ff8fa8';
 // Two pixel eyes on a face: gap is the space between them
 const eyes = (set, nx, y, diz, gap = 2, w = 2, h = 2) => { for (const s of [0, 1]) { const x = s ? nx / 2 + gap / 2 : nx / 2 - gap / 2 - w; if (diz) { set(round(x), y, w, h, K); set(round(x) + (s ? 0 : w - 1), y, 1, 1, W); set(round(x) + (s ? w - 1 : 0), y + h - 1, 1, 1, W); } else { set(round(x), y, w, h, W); set(round(x) + (s ? 0 : w - 1), y, 1, h, K); } } };

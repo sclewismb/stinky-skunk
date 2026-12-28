@@ -114,6 +114,17 @@ The Yard button on the pet screen opens `yard`: a drawn garden where you tap wha
 - Models are in `props3d.js`: `y-...` from above (`y-mow` and `y-zam` have 16 directions), `u-...` upright, `gt0` to `gt8` golden trash.
 - Test: `python tests/yard.py`.
 
+## The house you walk around in
+`home` opens from My house on the pet screen and the door in the yard. All of it sits between the `the house start` and `the house end` comments in `index.html`. It is separate from `house`, the room grid used in a level.
+- Seen from the side. Tap or hold the floor and he walks there (or use the arrow keys); tap a thing and he goes and uses it. Nothing can be lost.
+- `HOME` has the four rooms: `down` (stairs, lounge and kitchen in one long room, with the bathroom and bedroom doors at the top of the stairs), `beda`, `bedb`, `bath`. `x` runs along the room, minus `y` is up from the floor line, `d` is how far he stands from the wall. `gnd()` is the floor height, which is where the stairs are.
+- In each room: `paint` is the still picture, made once by `homePic()`; `live` and `over` are what moves behind and in front of him; `fu` is furniture `[piece, x, d]`; `th` is what can be used, made with `bb(x, y, w, h, action, options)`. `n` gives it a name tag, `door` makes a door swing first, `i` acts at once without walking there.
+- Furniture is one list, `FURN` in `props3d.js`, used for the 3D models (`h-...`), the block ones and the flat drawings, so a new piece only needs adding there.
+- `hm` remembers where he is, what is switched on and the trash left to find (`litter()`). It is not saved.
+- `homeVisit('bath','shower')` plays rooms and comes back to the house: `from` says where to return.
+- Keep the layout and sizes made for play. Never add an address, real measurements, photos or family details, here or in comments.
+- Test: `python tests/home.py`.
+
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
 `closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
