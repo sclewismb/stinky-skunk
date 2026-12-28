@@ -103,6 +103,17 @@ The top button on the track screen: the five tracks in a row (`gpGo()`), points 
 - Whoever is far behind goes a little faster. A finger belongs to the half it first touched. Keys: A, D and W for Brooks, arrows and Space for Dadda.
 - Test: `python tests/race2.py`.
 
+## The yard and its games
+The Yard button on the pet screen opens `yard`: a drawn garden where you tap what to play (`YARD` lists the spots). All of it sits between the `yard games start` and `yard games end` comments in `index.html`. Nobody can lose any of these games.
+- Yard layout: `YF` (fence) and `YT` (things in it), in feet. Keep it rough and made for play: never add an address, street, town, real measurements or photos.
+- Gold mine: `camp` (upgrades `UP`, the golden trash shelf) -> `mine`. Seen from above. `digMine(n)` builds a level and always leaves a dry way to the chest; `ZONE` has the looks; `light()` draws the dark and the helmet lamp. With no hearts left he just goes back to the start.
+- Mower (`mow`) and ice machine (`ice`) are the same code, `Clean`: a top layer is rubbed off a clean one, and `m.st` keeps track of the squares. Let go and it drives itself (`cleanPath()`), so it always finishes.
+- `hockey`: one or two players, first to 5 (`GOALS`). Positions are `l` along the ice and `c` across; `place()` turns them into the screen. A finger belongs to the half it first touched. A puck nobody plays goes back to the middle. No real team names, logos or adverts.
+- `stick()` is the shared thumb stick (or arrow keys), `stand3()` draws him facing any of 16 ways, `endCard()` is the finish card, `pic()` draws a model or its simple version in `PLAIN`.
+- A job in `warm` can run after the player has left that game, so it must not read `m`. Reading it once froze the game.
+- Models are in `props3d.js`: `y-...` from above (`y-mow` and `y-zam` have 16 directions), `u-...` upright, `gt0` to `gt8` golden trash.
+- Test: `python tests/yard.py`.
+
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
 `closet` (dress up) opens from the title, the pet screen and the house. The bath turns stinky on purpose: that is why the shower comes later.
@@ -129,7 +140,7 @@ The top button on the track screen: the five tracks in a row (`gpGo()`), points 
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, pick, boot, lamp, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
