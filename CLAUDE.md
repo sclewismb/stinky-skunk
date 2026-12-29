@@ -126,6 +126,17 @@ Seen from above, in the dark. Brooks first asked for three monsters only, then f
 - How hard it is: number of bad guys in `digMine`, their toughness and speed in `foe()`.
 - Test: `python tests/mine.py`, then `python tests/mine.py walk 1 17` (and 18 34, 35 51), which prints how often a robot is hit in each level. The robot never dodges; it goes back to the start 0 to 2 times on most levels. Keep it about there.
 
+## The arcade games
+The Games machine in the yard opens `arcade`, a menu of three games (`ARC`), between the `arcade games start` and `arcade games end` comments in `index.html`. The family asked for games in the style of three famous ones. Borrow that kind of play only: names, characters, levels, art and sounds are all ours, and must stay that way. Nobody can lose.
+- Shared: `arcWin()` gives 1 to 3 stars and opens the next level, `ctl()` and `drawCtl()` are the run and jump buttons (left half steers, right half jumps; arrows and Space work too), `dice(n)` makes level `n` the same every time, `SCAPE` has the ten places for `hop` and `zoom` (`maze` uses the mine's `ZONE`), five levels each.
+- The family asked for extra levels to keep Brooks interested. Each game has a map of 50 (`arcmap`), and carries on after that. Every 5th level has a boss or giant and, the first time, gives something to wear he doesn't own yet, or extra gold once he has everything.
+- New things arrive as he goes, so there is always a surprise ahead. `maze`: lights off, fast and giant levels (`kind`). `hop`: trampolines from 11, falling bridges from 16, puffing holes from 21, icy ground in Snow Hill (not on moving platforms, or he slides off). `zoom`: sticky goo from 6, rocks 11, giant loops 16, spring chains 21, flying gangs 26. The level that starts one always shows it first and says so.
+- `maze` (Munch Maze): swipe to turn. `mazeGrid()` makes a maze with no dead ends. Big stinky trash lets him chase the bad guys. Crumbs stay eaten when he is caught. Turning a moment late still counts; without that it felt broken. Each time his hearts run out, the bad guys get slower.
+- `hop` (Pipe Hop): `hopLevel()` joins pieces from `parts`. He can jump 3 squares up and about 4 across, so never make a hole more than 3 deep. One glowing pipe leads to a secret room. The boss needs 3 jumps on the head, 4 from level 30. Burger: bigger, and takes one bump. Spray can: squirts by itself.
+- `zoom` (Stinky Zoom): the ground is a smoothed line (`pt`, `gd()`), with loops, boost pads, springs and planks. A bump only scatters some gold. At top speed he knocks bad guys over.
+- Bad guys are the ones from the gold mine (`foePic`, `MON`), so a new one there can be used here too.
+- Test: `python tests/arcade.py`, then `python tests/arcade.py play maze 1 50` (or `hop`, `zoom`), where a robot plays the levels with the real rules. It must be able to finish all 50; run it after any change to levels.
+
 ## The house you walk around in
 `home` opens from My house on the pet screen and the door in the yard. All of it sits between the `the house start` and `the house end` comments in `index.html`. It is separate from `house`, the room grid used in a level.
 - Seen from the side. Tap or hold the floor and he walks there (or use the arrow keys); tap a thing and he goes and uses it. Nothing can be lost.
@@ -163,7 +174,7 @@ Seen from above, in the dark. Brooks first asked for three monsters only, then f
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, arc{maze, hop, zoom: {lvl, at, st{level: stars}}}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 

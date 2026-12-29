@@ -1,7 +1,7 @@
 // Lets the game open with no internet after the first visit.
 // CHANGE THE NUMBER every time the game is published: that is how an
 // already-open game notices there is a new version.
-const CACHE = 'stinky-skunk-v16';
+const CACHE = 'stinky-skunk-v17';
 // The big camera files are saved the first time the camera is used, and kept between versions. Change this number only if they change.
 const CAMERA = 'stinky-skunk-camera-1';
 const FILES = ['./', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'lib/three.min.js', 'skunk3d.js', 'props3d.js', 'blocks3d.js', 'copycat.js',
