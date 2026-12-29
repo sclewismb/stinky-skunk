@@ -1292,8 +1292,8 @@ S.hockey={init(){m={k:'menu',s:[0,0]};this.fit();say('Hockey time! One player or
 /* ==== yard games end ==== */
 
 /* ==== arcade games start ==== */
-// Four games of our own: maze (eat every crumb), hop (jump over pipes to the dumpster), zoom (run super fast) and fly (toot through the gaps). Nobody can lose.
-const ARC=[['maze','Munch Maze','Eat all the crumbs!','#5f8f3e'],['hop','Pipe Hop','Jump to the dumpster!','#3f7fae'],['zoom','Stinky Zoom','Run super fast!','#b9772e'],['fly','Toot Fly','Tap to toot and fly!','#6f7a3a']],
+// Five games of our own: maze (eat every crumb), hop (jump over pipes to the dumpster), zoom (run super fast), fly (toot through the gaps) and slide (dive down hills and fly off the top). Nobody can lose.
+const ARC=[['maze','Munch Maze','Eat all the crumbs!','#5f8f3e'],['hop','Pipe Hop','Jump to the dumpster!','#3f7fae'],['zoom','Stinky Zoom','Run super fast!','#b9772e'],['fly','Toot Fly','Tap to toot and fly!','#6f7a3a'],['slide','Belly Slide','Dive down and fly up!','#4f7f78']],
   arc=k=>{sv.arc=sv.arc||{};return sv.arc[k]=sv.arc[k]||{lvl:1,at:1,st:{}}},arcLvl=k=>clamp(arc(k).at,1,arc(k).lvl);
 // The same number always gives the same level
 const dice=n=>{let a=n*7919+13|0;return()=>{a=a+0x6D2B79F5|0;let b=Math.imul(a^a>>>15,1|a);b=b+Math.imul(b^b>>>7,61|b)^b;return((b^b>>>14)>>>0)/4294967296}};
@@ -1310,15 +1310,16 @@ function drawCtl(c){const y=H-74,b=(x,r,on,f)=>{g.globalAlpha=on?.95:.55;E(x,y+4
 const cabinet=()=>{R(-34,-58,68,112,8,'#5e432a',4);R(-40,-74,80,22,6,'#e8a02a',4);T('PLAY',0,-62,16,'#fff','center',5);R(-27,-46,54,42,4,'#17241a',4);const k=t*22%54;for(let i=0;i<5;i++)if(i*11>k-6)E(-22+i*11,-25,2.6,2.6,'#ffe9a0');E(-27+k,-25,7,7,'#fff');E(-27+k,-25,3.5,7,K);P('M-34 2 L34 2 L40 18 H-40Z','#8a6238',4);E(-16,8,6,5,'#e8323f',3);E(4,8,5,4,'#3fae49',3);E(18,8,5,4,'#2f8cff',3);R(-14,28,28,14,3,'#2a2420',3)};
 S.arcade={init(){m={};say('Pick a game, '+KID+'!')},draw(){warmUp();
     backdrop('arcade',o=>{const {G,box,lin,glow}=o;if(BLK)for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32)block(G,x,y,y>H-90?'#6f726f':'#8a6238',y>H-90?'stone':'plank');else{box(0,0,W,H,0,lin(0,0,0,H,'#6a4b8a','#3a2a58'));for(let i=0;i<40;i++)o.el(i*97%W,i*61%H,5+i%4*3,5+i%4*3,'rgba(255,255,255,.07)')}glow(W/2,H*.2,300,'rgba(255,220,130,.4)','rgba(255,200,90,0)')});
-    top('yard');T('Games',W/2,84,40,'#ffe14d','center',12);const w=Math.min(W-20,560),x=W/2-w/2,y0=112,h=Math.min(210,(H-y0-8)/4);
-    ARC.forEach(([k,n,s,c],i)=>{const y=y0+i*h,hh=h-12,A=arc(k),l=arcLvl(k),px=x+62,py=y+hh/2,z=Math.min(1,hh/170);R(x,y,w,hh,18,BLK?c:c,4);R(x+8,y+8,108,hh-16,12,'rgba(20,24,20,.45)');
+    top('yard');T('Games',W/2,84,40,'#ffe14d','center',12);const two=W>H*1.1?2:1,w=Math.min((W-20)/two-(two-1)*8,560),y0=112,h=Math.min(210,(H-y0-8)/(two>1?3:5));
+    ARC.forEach(([k,n,s,c],i)=>{const last=two>1&&i===ARC.length-1&&i%2===0,x=two<2||last?W/2-w/2:W/2+(i%2?6:-6-w),y=y0+(two>1?i>>1:i)*h,hh=h-10,low=hh<118,A=arc(k),l=arcLvl(k),px=x+62,py=y+hh/2,z=Math.min(1,hh/170);R(x,y,w,hh,18,BLK?c:c,4);R(x+8,y+8,108,hh-16,12,'rgba(20,24,20,.45)');
       g.save();g.beginPath();g.rect(x+8,y+8,108,hh-16);g.clip();
       if(k==='maze'){for(let j=0;j<4;j++)E(px+2+j*18,py+20*z,4,4,'#ffe9a0');skunk(px-26,py+6*z,.42*z,{walk:1,eat:1,dir:-1,wear:sv.wear});at(px+34,py-34*z,.75*z,()=>foePic('zombie',(t*6|0)&3))}
       if(k==='hop'){const q=Math.abs(sin(t*3));pipe(px+4,py+18*z,44*z,hh);skunk(px-22,py+16*z-q*46*z,.42*z,{up:q>.3,happy:1,wear:sv.wear});}
       if(k==='zoom'){for(let j=0;j<5;j++){const a=(t*2+j*.21)%1;R(px+54-a*130,py-34*z+j*17*z,30,4,2,`rgba(255,255,255,${.6*(1-a)})`)}curl(px,py,30*z,t*14)}
-      if(k==='fly'){const q=t*1.6%1,Y=py+(q*q*44-q*44+4)*z;for(let j=0;j<4;j++){g.globalAlpha=.7-j*.15;orb(px-30-j*7,Y+(20+j*9)*z,(8+j*2)*z,'#a8dc3a')}g.globalAlpha=1;pipe(px+40,py+34*z,40*z,hh);g.save();g.translate(px+40,py-40*z);g.scale(1,-1);pipe(0,0,40*z,hh,1);g.restore();skunk(px-14,Y-22*z,.42*z,{up:1,happy:1,dir:-1,wear:sv.wear})}g.restore();
-      const cx=x+116+(w-116)/2;T(n,cx,y+hh*.17,Math.min(29,hh*.2),'#fff','center',8);T(s,cx,y+hh*.35,Math.min(17,hh*.12),'#fff','center',5);
-      const by=y+hh*.45,bh=Math.max(46,hh*.33),bw=Math.min(300,w-140);btn(cx-bw/2,by,bw*.63-4,bh,'Level '+l,'#3fae49',()=>go(k),26);btn(cx+bw*.13+4,by,bw*.37-4,bh,'Map','#2f8cff',()=>{mapOf=k;go('arcmap')},24);arcStars(k,l,cx,y+hh*.91,Math.min(9,hh*.055))})}};
+      if(k==='fly'){const q=t*1.6%1,Y=py+(q*q*44-q*44+4)*z;for(let j=0;j<4;j++){g.globalAlpha=.7-j*.15;orb(px-30-j*7,Y+(20+j*9)*z,(8+j*2)*z,'#a8dc3a')}g.globalAlpha=1;pipe(px+40,py+34*z,40*z,hh);g.save();g.translate(px+40,py-40*z);g.scale(1,-1);pipe(0,0,40*z,hh,1);g.restore();skunk(px-14,Y-22*z,.42*z,{up:1,happy:1,dir:-1,wear:sv.wear})}
+      if(k==='slide'){const a=x=>py+34*z+cos((x-px)*.055-t*4)*16*z;g.beginPath();g.moveTo(x+4,y+h);for(let X=x+4;X<x+122;X+=5)g.lineTo(X,a(X));g.lineTo(x+122,y+h);g.closePath();g.fillStyle='#6cc04a';g.fill();st(4);const r=Math.atan((a(px+6)-a(px-6))/12);at(px,a(px),z,()=>{skunk(0,-32,.42,{happy:1,up:r<0,dir:-1,wear:sv.wear});E(0,-2,31,8,'#8f999f',4)},r)}g.restore();
+      const cx=x+116+(w-116)/2;T(n,cx,y+hh*.17,Math.min(29,hh*.2),'#fff','center',8);if(!low)T(s,cx,y+hh*.35,Math.min(17,hh*.12),'#fff','center',5);
+      const by=y+hh*(low?.32:.45),bh=Math.max(46,hh*.33),bw=Math.min(300,w-140);btn(cx-bw/2,by,bw*.63-4,bh,'Level '+l,'#3fae49',()=>go(k),26);btn(cx+bw*.13+4,by,bw*.37-4,bh,'Map','#2f8cff',()=>{mapOf=k;go('arcmap')},24);arcStars(k,l,cx,y+hh*.91,Math.min(9,hh*.055))})}};
 // The map: ten places of five levels. The last one in each row wins a prize
 let mapOf='maze';
 S.arcmap={init(){m={}},draw(){warmUp();const k=mapOf,A=arc(k);backdrop('arcmap',o=>{if(BLK)for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32)block(o.G,x,y,'#6b5236','plank');else o.box(0,0,W,H,0,o.lin(0,0,0,H,'#5a3f7a','#33244e'))});top('arcade');T(ARC.find(a=>a[0]===k)[1],W/2-(W<460?20:0),32,W<460?21:32,'#ffe14d','center',8);const two=W>H*1.1?2:1,cw=Math.min(560,W/two),rh=(H-66)/(10/two),x1=W/2-cw*two/2;
@@ -1524,6 +1525,11 @@ function zoomLevel(n){const rn=dice(n*5+3),i=landOf(n),D=n-1,pt=[[-900,0],[0,0],
     flock(){to(240,0);pads.push(x);for(let j=0;j<4;j++)foe(x+420+j*230,70+j%2*70);line(x+200,x+1300,12,40);to(1500,0)}};
   const need={sticky:5,stones:10,giant:15,chain:20,flock:25},names=Object.keys(parts).filter(k=>D>=(need[k]||0)),len=13500+Math.min(16000,D*800);let last='';const neu=Object.keys(need).find(k=>need[k]===D),first=D?neu?[neu,'loop','hills']:[]:['hills','loop','gang','spring'];while(x<len){const k=first.length?first.shift():names[rn()*names.length|0];if(k===last)continue;last=k;parts[k]()}
   to(500,0);const goal=x;to(1400,0);to(3000,0);return{i,pt,loops,pads,springs,planks,caps,foes,mud,rocks,goal,par:goal/(415+Math.min(140,D*6))}}
+// The hills themselves and a sticky patch, for zoom and slide
+function hillGround(cx,V,bot,L){
+    if(BLK){const s=16;for(let x=Math.floor(cx/s)*s;x<cx+V+s;x+=s){const y=Math.round(S.zoom.gd(x+s/2)/4)*4,v=spot(x,3),v2=spot(x,8);g.fillStyle=tone(L.dirt,(v-.5)*.12);g.fillRect(x,y,s+.7,bot-y+4);for(let j=0;j<5;j++){g.fillStyle=tone(L.dirt,(spot(x,j)-.5)*.3-j*.03);g.fillRect(x,y+34+j*46+v2*20,s+.7,18)}g.fillStyle=tone(L.top,(v2-.5)*.14);g.fillRect(x,y,s+.7,16+(v>.5?6:0));g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x,y,s+.7,4)}}
+    else{const path=d=>{g.beginPath();g.moveTo(cx-20,bot+9);for(let x=Math.floor(cx/14)*14-14;x<cx+V+28;x+=14)g.lineTo(x,S.zoom.gd(x)+d);g.lineTo(cx+V+30,bot+9);g.closePath()};path(0);g.fillStyle=L.top;g.fill();st(5);path(18);g.fillStyle=L.dirt;g.fill();path(70);g.fillStyle=tone(L.dirt,-.1);g.fill();path(140);g.fillStyle=tone(L.dirt,-.2);g.fill();path(230);g.fillStyle=tone(L.dirt,-.28);g.fill()}}
+function goo(q,L){g.fillStyle=L.goo;g.beginPath();for(let j=0;j<=12;j++){const x=q.x+q.w*j/12;g.lineTo(x,S.zoom.gd(x)-3-sin(j/12*Math.PI)*5-(BLK?j%2*3:sin(t*3+j)*1.5))}g.lineTo(q.x+q.w,S.zoom.gd(q.x+q.w)+14);g.lineTo(q.x,S.zoom.gd(q.x)+14);g.closePath();g.fill();st(3)}
 S.zoom={init(){thumb=null;const n=arcLvl('zoom'),L=zoomLevel(n);m={n,...L,p:{x:120,y:0,v:0,vx:0,vy:0,gr:1,dir:1,rot:0,bf:0},got:0,time:0,win:0,inv:0,scat:[],cx:0,cy:0,z:1,trail:[],hits:0,idx:0};for(const c of m.caps)c.y=this.gd(c.lp?c.x:c.x)-c.h;for(const o of m.loops)o.y=this.gd(o.x);m.total=m.caps.length;warmFoes(m.foes.map(f=>f.k),1);m.z=this.view();m.cx=-60;m.cy=0;tell(n<3?'Hold the arrow to run fast! Jump on the bad guys!':({6:'New: sticky goo! Jump over it!',11:'New: rocks! Go fast to smash them!',16:'New: giant loops!',21:'New: spring chains!',26:'New: flying gangs!'})[n]||'Zoom!')},
   view(){const v=Math.abs(m.p?m.p.v:0),b=W>600?Math.min(1,H/720):.78;return b*(1-Math.min(.22,v/4600))},
   seg(x){const P0=m.pt;let i=m.idx;if(P0[i][0]>x)i=0;while(i<P0.length-2&&P0[i+1][0]<=x)i++;m.idx=i;return i},
@@ -1561,10 +1567,9 @@ S.zoom={init(){thumb=null;const n=arcLvl('zoom'),L=zoomLevel(n);m={n,...L,p:{x:1
     const ring=(o,front)=>{if(o.x+o.r+60<cx||o.x-o.r-60>cx+V)return;const y=o.y-o.r;g.lineCap='butt';for(const [w,f] of[[34,K],[26,L.dirt],[9,L.top]]){g.beginPath();if(BLK){const N=20;for(let j=0;j<=N;j++){const a=(front?j/N*Math.PI:Math.PI+j/N*Math.PI),R2=o.r+(w===9?8:15);g.lineTo(o.x+22+sin(a)*R2+(a/TAU-.5)*44,y+cos(a)*R2)}}else for(let j=0;j<=26;j++){const a=front?j/26*Math.PI:Math.PI+j/26*Math.PI,R2=o.r+(w===9?6:15);g.lineTo(o.x+22+sin(a)*R2+(a/TAU-.5)*44,y+cos(a)*R2)}g.lineWidth=w;g.strokeStyle=f;g.stroke()}};
     for(const o of m.loops)ring(o,0);
     // the ground
-    if(BLK){const s=16;for(let x=Math.floor(cx/s)*s;x<cx+V+s;x+=s){const y=Math.round(this.gd(x+s/2)/4)*4,v=spot(x,3),v2=spot(x,8);g.fillStyle=tone(L.dirt,(v-.5)*.12);g.fillRect(x,y,s+.7,bot-y+4);for(let j=0;j<5;j++){g.fillStyle=tone(L.dirt,(spot(x,j)-.5)*.3-j*.03);g.fillRect(x,y+34+j*46+v2*20,s+.7,18)}g.fillStyle=tone(L.top,(v2-.5)*.14);g.fillRect(x,y,s+.7,16+(v>.5?6:0));g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x,y,s+.7,4)}}
-    else{const path=d=>{g.beginPath();g.moveTo(cx-20,bot+9);for(let x=Math.floor(cx/14)*14-14;x<cx+V+28;x+=14)g.lineTo(x,this.gd(x)+d);g.lineTo(cx+V+30,bot+9);g.closePath()};path(0);g.fillStyle=L.top;g.fill();st(5);path(18);g.fillStyle=L.dirt;g.fill();path(70);g.fillStyle=tone(L.dirt,-.1);g.fill();path(140);g.fillStyle=tone(L.dirt,-.2);g.fill();path(230);g.fillStyle=tone(L.dirt,-.28);g.fill()}
+    hillGround(cx,V,bot,L);
     const on=(x,w=60)=>x>cx-w&&x<cx+V+w;for(const q of m.pads)if(on(q))at(q,this.gd(q),1,()=>{R(-38,-7,76,11,4,'#e8a02a',4);for(let i=0;i<3;i++){g.globalAlpha=(t*6+3-i)%3<1.4?1:.4;P(`M${-24+i*20} -26 l14 9 l-14 9`,'',5,'#fff27a')}g.globalAlpha=1});
-    for(const q of m.mud)if(on(q.x+q.w/2,q.w)){g.fillStyle=L.goo;g.beginPath();for(let j=0;j<=12;j++){const x=q.x+q.w*j/12;g.lineTo(x,this.gd(x)-3-sin(j/12*Math.PI)*5-(BLK?j%2*3:sin(t*3+j)*1.5))}g.lineTo(q.x+q.w,this.gd(q.x+q.w)+14);g.lineTo(q.x,this.gd(q.x)+14);g.closePath();g.fill();st(3)}
+    for(const q of m.mud)if(on(q.x+q.w/2,q.w))goo(q,L);
     for(const q of m.rocks)if(!q.g&&on(q.x))at(q.x,this.gd(q.x)+10,1.15,()=>pic('rock2'));
     for(const q of m.springs)if(on(q))at(q,this.gd(q),1,()=>{for(let i=0;i<3;i++)E(0,-6-i*6,17,5,'',4);R(-25,-30,50,11,5,'#e8323f',4)});for(const q of m.planks)if(on(q.x+q.w/2,q.w)){for(let a=20;a<q.w;a+=140)R(q.x+a,q.y+10,9,Math.max(10,this.gd(q.x+a)-q.y-6),2,tone('#8a6238',-.15),3);R(q.x-6,q.y,q.w+12,16,5,'#b98248',4);R(q.x,q.y+3,q.w,4,2,'rgba(255,255,255,.35)')}
     for(const q of m.caps)if(!q.g&&on(q.x,20))coin(q.x,q.y+(calm?0:sin(t*4+q.x*.03)*3),12);for(const q of m.scat)if(q.l>1||t*10%2>1)coin(q.x,q.y,11);
@@ -1636,6 +1641,72 @@ S.fly={init(){thumb=null;const n=arcLvl('fly'),L=flyLevel(n),D=n-1;m={n,D,...L,p
     g.restore();if(m.sup>0&&!calm)for(let i=0;i<9;i++){const x=W-((t*1500+i*211)%(W+260)),y=spot(i,Math.floor(t*3))*H*.7+60;g.globalAlpha=.45;R(x,y,90,3,1.5,'#fff');g.globalAlpha=1}
     if(!m.win){hearts(m.hp,3);if(b&&b.on)bar(W/2-70,62,140,b.hp/b.max,'#e8323f');else bar(W/2-60,62,120,p.x/m.goal,'#5fb84a');coin(W-78,72,13);T(m.got,W-60,73,28,'#ffe14d','left',8);if(m.wait){const q=this.scr(p.x,p.y),k=Math.abs(sin(t*4));T('Tap!',q.x,q.y+92+k*8,38,'#ffe14d','center',10)}}
     if(m.win>1.7)arcCard('fly');top('arcade');if(!(m.win>1.7)){T('Level '+m.n,W/2-(W<460?18:0),30,22,'#fff','center',7);if(m.time<3)tellBar(118)}}};
+
+/* ---------- Belly Slide ---------- */
+// Hold to be heavy and dive down a hill, let go to be light and fly off the next one. m.more() adds one hill at a time, so a boss level can go on as long as it needs
+function slideHills(n){const rn=dice(n*13+9),D=n-1,L=SCAPE[landOf(n)],R1=(a,b)=>a+rn()*(b-a),wild=Math.min(1,D/30),pt=[[-900,-190],[140,-190]],gold=[],foes=[],pads=[],mud=[],lakes=[],air=[];let x=140,y=-190,j=0;const boss=n%5===0,fk=L.foes.filter(k=>!/bat|ghost/.test(k)),
+    neu={5:'air',10:'lake',15:'pad',20:'mud',25:'foe'}[D],can=['air','lake','pad','mud','foe'].filter((k,i)=>D>=5+i*5),
+    row=(a,b,k,f)=>{for(let i=0;i<k;i++){const u=i/(k-1);gold.push({x:a+(b-a)*u,y:f(u)})}},hill=(a,b,u)=>a+(b-a)*(1-cos(u*Math.PI))/2;
+  return{i:landOf(n),pt,gold,foes,pads,mud,lakes,air,boss,more(){const kd=j<2?'':neu&&(j===2||j===4)?neu:rn()<.5&&can.length?can[rn()*can.length|0]:'',lake=kd==='lake',a1=R1(340-60*wild,410+50*wild),h=R1(130-20*wild,165+35*wild),v=lake?160:R1(-10,30),a2=R1(320-50*wild,390+50*wild),w1=Math.max(a1,(v-y)*1.5),w2=Math.max(a2,(v+h)*1.5);j++;
+    const x0=x,y0=y;x+=w1;y=v;pt.push([x,y]);const vx=x;if(lake){x+=260;pt.push([x,y]);lakes.push({a:x0+w1*.45,b:x+w2*.6,y:75})}else if(kd==='pad')pads.push(vx);else if(kd==='foe'&&!boss)foes.push({k:fk[rn()*fk.length|0],x:vx+rn()*40});
+    // gold down the slope shows where to dive, gold over the top shows where to fly
+    if(!lake&&rn()<.75)row(x0+w1*.35,x0+w1*.85,4,u=>hill(y0,v,.35+u*.5)-34);
+    const x1=x;x+=w2;y=-h;pt.push([x,y]);if(kd==='mud')mud.push({x:x-75,w:150});if(kd==='air'){air.push({x:x+130,y:-h-120});row(x+50,x+210,5,u=>-h-155-sin(u*Math.PI)*22)}else if(lake||rn()<.6)row(x-20,x+200,5,u=>-h-62-sin(u*Math.PI)*46);return x},
+    // stops the hills after X and puts a flat field there
+    end(X){while(pt[pt.length-1][0]<X)this.more();while(pt[pt.length-1][0]>X)pt.pop();const [a,b]=pt[pt.length-1];pt.push([a+380,10],[a+9000,10]);for(const l of[gold,foes,air])for(let i=l.length;i--;)if(l[i].x>a+40)l.splice(i,1);for(const l of[pads,mud,lakes])for(let i=l.length;i--;)if((l[i].b||l[i].x||l[i])>a+80)l.splice(i,1);return a+620}}}
+S.slide={seg:S.zoom.seg,gd:S.zoom.gd,sl:S.zoom.sl,init(){thumb=null;const n=arcLvl('slide'),L=slideHills(n),D=n-1;m={n,D,L,...L,idx:0,p:{x:40,y:-190,v:190,vx:0,vy:0,gr:1,rot:0},got:0,time:0,win:0,inv:0,combo:0,sup:0,trail:[],best:0,z:.7,cx:-100,cy:-190,goal:1e9,bs:null};
+    if(L.boss){for(let i=0;i<9;i++)m.more();m.bs={k:SCAPE[L.i].boss,x:900,hp:D>28?7:5,max:D>28?7:5,v:330,inv:0,out:0};m.par=48+D*.25}else{m.goal=m.end(11000+Math.min(14000,D*400));m.par=m.goal/(345+Math.min(75,D*2.2))}
+    warmFoes([...m.foes.map(f=>f.k),SCAPE[L.i].boss],1);tell(L.boss?'Catch the boss and bonk him!':({6:'New: gold in the clouds!',11:'New: ponds! Fly over them!',16:'New: speed pads!',21:'New: sticky hilltops!',26:'New: bad guys! Dive on them!'})[n]||(n<4?'Hold to dive down. Let go to fly!':'Whee!'))},
+  held(){if(keys[' ']||keys.ArrowDown)return 1;for(const p of down.values())if(!p.ui)return 1;return 0},
+  // what a good player would do now. Used for the hints in the first levels, and by the test robot
+  want(){const p=m.p,s=this.sl(p.x+(p.gr?p.v*.06:p.vx*.22));return s>.09?1:0},
+  scr(x,y){return{x:(x-m.cx)*m.z,y:H*.52+(y-m.cy)*m.z}},
+  bump(s,c){const p=m.p;if(m.inv>0||m.win)return;m.inv=1.6;m.combo=0;const q=this.scr(p.x,p.y-30),k=Math.min(6,m.got);m.got-=k;snd.ouch();shake=calm?0:.16;puff(q.x,q.y,14,c,170,8);puff(q.x,q.y,k,'#ffe14d',200,7);word(q.x,q.y-40,s,'#ffe14d');p.v*=.45;p.vx*=.45;if(p.gr){p.gr=0;p.vx=Math.max(170,p.v);p.vy=-300;p.y-=3}},
+  up(dt){const p=m.p;if(m.win){m.win+=dt;const X=m.goal+300,a=clamp(m.win/.9,0,1);p.x=m.x0+(X-m.x0)*a;p.y=m.y0+(-60-m.y0)*a-sin(a*Math.PI)*120;p.rot=a<1?a*TAU:0;this.cam(dt);return}
+    const h=this.held(),G=h?1500:p.gr?620:370,x0=p.x;m.h=h;m.time+=dt;m.inv-=dt;const was=m.sup;m.sup-=dt;if(was>0&&m.sup<=0)m.combo=0;if(m.boss)while(m.pt[m.pt.length-1][0]<p.x+2600&&m.goal>1e8)m.more();const top_=m.sup>0?860:690;
+    if(p.gr){const s=this.sl(p.x),a=Math.atan(s);p.v+=sin(a)*G*dt;p.v-=p.v*(m.sup>0?.03:.12)*dt;if(p.v>top_)p.v-=(p.v-top_)*Math.min(1,dt*4);
+      // he can always get up a hill, just slowly
+      if(p.v<175)p.v+=Math.min(175-p.v,900*dt);p.v=Math.max(120,p.v);
+      for(const q of m.mud)if(p.x>q.x&&p.x<q.x+q.w&&p.v>240){p.v*=1-Math.min(1,dt*6);if(Math.random()<dt*24){const s1=this.scr(p.x,p.y);puff(s1.x,s1.y,2,SCAPE[m.i].goo,90,6)}}
+      const vy=p.v*sin(a);p.x+=p.v*cos(a)*dt;p.rot+=(a-p.rot)*Math.min(1,dt*18);const y=this.gd(p.x),fly=p.y+vy*dt+.5*G*dt*dt;if(y>fly+30*dt*dt&&p.v>280&&!h){p.gr=0;p.vx=p.v*cos(a);p.vy=vy*1.5;p.y=fly;if(vy<-150)beep(320,.25,'sine',720,.05)}else p.y=y;
+      for(const q of m.pads)if(x0<q+30&&p.x>=q-30&&p.v<700){p.v=760;snd.spray()}}
+    else{p.vy=Math.min(1150,p.vy+G*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=(clamp(Math.atan2(p.vy,p.vx),-.8,.95)-p.rot)*Math.min(1,dt*8);const y=this.gd(p.x);if(p.y>=y){const a=Math.atan(this.sl(p.x)),va=Math.atan2(p.vy,p.vx),sp=Math.hypot(p.vx,p.vy),q=this.scr(p.x,y);p.y=y;p.gr=1;p.v=Math.max(150,p.vx*cos(a)+p.vy*sin(a));
+        // landing along a downhill is a good slide. Three in a row and he glows
+        if(a>.1&&Math.abs(va-a)<.55&&sp>240){m.combo++;m.best=Math.max(m.best,m.combo);p.v+=30;puff(q.x,q.y,8,'#d9ff5c',150,7);beep(420+Math.min(6,m.combo)*90,.14,'triangle',620+Math.min(6,m.combo)*90,.07);if(m.combo>=3&&m.sup<=0){m.sup=5;word(q.x+30,q.y-90,'SUPER SLIDE!','#d9ff5c');say('Super slide!');snd.spray()}else{if(m.sup>0)m.sup=Math.max(m.sup,3);word(q.x+20,q.y-70,pick(['Whee!','Smooth!','Nice slide!']),'#d9ff5c')}}
+        else if(a<-.12&&sp>330){if(m.sup<=0)m.combo=Math.max(0,m.combo-1);puff(q.x,q.y,8,SCAPE[m.i].top,120,6);beep(140,.1,'triangle',90,.08)}}}
+    for(const q of m.lakes)if(p.x>q.a&&p.x<q.b&&p.y>q.y+4&&!(m.goal<p.x)){const s=this.scr(p.x,q.y);puff(s.x,s.y,20,SCAPE[m.i].goo,220,9);word(s.x,s.y-50,'Splash!','#fff');beep(500,.3,'sine',160,.08);p.gr=0;p.y=q.y;p.vx=Math.max(300,(p.vx||p.v)*.7);p.vy=-460;m.combo=0}
+    const sp=p.gr?p.v:Math.hypot(p.vx,p.vy);if(sp>560||m.sup>0)m.trail.push({x:p.x,y:p.y-22,l:.45});for(const q of m.trail)q.l-=dt;m.trail=m.trail.filter(q=>q.l>0);
+    for(const q of m.gold)if(!q.g&&q.x<p.x+140&&q.x>p.x-160&&Math.hypot(q.x-p.x,q.y-p.y+24)<(m.sup>0?115:52)){q.g=1;m.got++;if(m.got%2)snd.coin();const s=this.scr(q.x,q.y);puff(s.x,s.y,2,'#ffe14d',80,4)}
+    for(const q of m.air)if(!q.g&&Math.abs(q.x-p.x)<100&&Math.abs(q.y-p.y+20)<58){q.g=1;const s=this.scr(q.x,q.y);puff(s.x,s.y,18,'#fff',200,12);word(s.x,s.y-40,'Cloud!','#fff');beep(700,.25,'sine',1100,.06)}
+    for(const f of m.foes){if(f.out){f.out-=dt;continue}if(Math.abs(f.x-p.x)<46&&Math.abs(this.gd(f.x)-p.y)<62){if(m.h||sp>430||m.sup>0){f.out=.6;m.got+=2;const s=this.scr(f.x,p.y-20);puff(s.x,s.y,12,MON[f.k].c,220,8);word(s.x,s.y-30,MON[f.k].o,'#d9ff5c');snd.pop()}else this.bump(MON[f.k].s,MON[f.k].c)}}m.foes=m.foes.filter(f=>!(f.out<=0));
+    const b=m.bs;if(b){b.inv-=dt;if(b.hp>0){b.v+=(190-b.v)*Math.min(1,dt*.75);b.x+=b.v*dt;
+        if(b.x<p.x-170){b.x=p.x+Math.min(1000,W/m.z+80);b.v=300;tell('Catch me if you can!')}
+        if(b.inv<=0&&Math.abs(b.x-p.x)<66&&p.y>this.gd(b.x)-125){b.hp--;b.inv=1;b.v=1150;const s=this.scr(b.x,p.y-40);puff(s.x,s.y,24,MON[b.k].c,250,11);word(s.x,s.y-60,b.hp?'Bonk!':'I give up!','#d9ff5c');snd.pop();shake=calm?0:.2;m.got+=5;if(!b.hp){b.out=1.4;b.y=this.gd(b.x);b.vy=-620;m.goal=m.end(p.x+1900);tell('You got him! Slide to the dumpster!')}}}
+      else if(b.out>0){b.out-=dt;b.x+=260*dt;b.y+=(b.vy+=1300*dt)*dt}}
+    if(p.x>m.goal){m.x0=p.x;m.y0=p.y;m.total=m.gold.filter(q=>q.x<m.goal).length;arcWin('slide',1+(m.time<m.par?1:0)+(m.got>=m.total*.5?1:0),10+Math.round(m.got/4));for(let i=0;i<4;i++)puff(rnd(60,W-60),rnd(140,H*.5),14,pick(['#ffe14d','#a8dc3a','#fff']),220,8)}
+    this.cam(dt)},
+  // looks further ahead when he is fast, and pulls back when he is high up
+  cam(dt){const p=m.p,b=W>600?.92:.72,hi=Math.max(0,this.gd(p.x)-p.y),sp=p.gr?p.v:p.vx;m.z+=(clamp(b-hi/1500-Math.max(0,sp-400)/3600,.44,b)-m.z)*Math.min(1,dt*2.2);const V=W/m.z,wx=p.x-V*(W>600?.26:.22);m.cx=m.win?m.cx+(m.goal+300-V*.5-m.cx)*Math.min(1,dt*3):wx;m.cy+=(clamp(p.y*.55-hi*.1,-420,40)-m.cy)*Math.min(1,dt*4)},
+  draw(){warmUp();const p=m.p,z=m.z,V=W/z,L=SCAPE[m.i],cx=m.cx,bot=m.cy+H*.48/z,on=(x,w=70)=>x>cx-w&&x<cx+V+w;landSky(m.i,cx*.8,clamp(H*.6-m.cy*z*.15,H*.45,H*.85));
+    g.save();g.translate(0,H*.52);g.scale(z,z);g.translate(-cx,-m.cy);
+    for(const q of m.air)if(on(q.x,120)){g.globalAlpha=q.g?.25:.95;for(const [a,b,r] of[[-62,8,27],[-26,-8,36],[18,-12,38],[60,6,28]])E(q.x+a,q.y+b,r*1.25,r*.85,'#fff');g.globalAlpha=1}
+    for(let x=Math.floor(cx/250-1)*250;x<cx+V+250;x+=250){const X=x+spot(x,9)*90;if(spot(x,m.n)>.5&&x>300&&!m.lakes.some(q=>X>q.a-60&&X<q.b+60))decoAt(L.deco[Math.abs(x/250|0)%L.deco.length],X,this.gd(X)+6,1.15)}
+    for(const q of m.lakes)if(q.b>cx&&q.a<cx+V){g.fillStyle=L.goo;g.fillRect(q.a,q.y,q.b-q.a,200);for(let x=q.a;x<q.b;x+=44)R(x+sin(t*2+x)*5,q.y+5,24,4,2,'rgba(255,255,255,.6)')}
+    hillGround(cx,V,bot,L);
+    for(const q of m.pads)if(on(q))at(q,this.gd(q),1,()=>{R(-38,-7,76,11,4,'#e8a02a',4);for(let i=0;i<3;i++){g.globalAlpha=(t*6+3-i)%3<1.4?1:.4;P(`M${-24+i*20} -26 l14 9 l-14 9`,'',5,'#fff27a')}g.globalAlpha=1});
+    for(const q of m.mud)if(on(q.x+q.w/2,q.w))goo(q,L);
+    for(const q of m.gold)if(!q.g&&on(q.x,20))coin(q.x,q.y+(calm?0:sin(t*4+q.x*.03)*3),14);
+    if(on(m.goal+300,260)){for(const a of[-9,120])R(m.goal+a,this.gd(m.goal)-210,13,214,3,'#8a6238',4);R(m.goal-20,this.gd(m.goal)-244,164,50,8,'#fff',4);for(let i=0;i<10;i++)for(let j=0;j<3;j++)if((i+j)%2)R(m.goal-14+i*15.2,this.gd(m.goal)-239+j*13.5,15.2,13.5,0,'#26222e');dumpster(m.goal+300,this.gd(m.goal+300),1.15,m.win>.9)}
+    for(const f of m.foes)if(on(f.x)){const z1=1.1*(f.out?clamp(f.out/.4,.1,1):1);at(f.x,this.gd(f.x)-(f.k==='spider'?11:24)*z1-(f.out?(.6-f.out)*200:0),z1,()=>foePic(f.k,f.out?4:(t*8+f.x|0)&3),f.out?t*14:0)}
+    const b=m.bs;if(b&&(b.hp>0||b.out>0)&&on(b.x,120)&&!(b.inv>0&&t*14%2>1)){const y=b.hp>0?this.gd(b.x):b.y;at(b.x,y-(b.k==='spider'?22:50),2,()=>foePic(b.k,b.inv>0?4:(t*10|0)&3),b.hp>0?Math.atan(this.sl(b.x))*.6:t*9,-1);if(b.hp>0)at(b.x,y-(b.k==='spider'?70:112),.9,()=>P('M-24 10 L-28 -16 L-13 -4 L0 -22 L13 -4 L28 -16 L24 10Z','#ffd23b',4))}
+    for(const q of m.trail){g.globalAlpha=q.l*1.4;orb(q.x,q.y,26*(.3+q.l*1.8),m.sup>0?'#ffe14d':'#a8dc3a');g.globalAlpha=1}
+    // he rides a trash can lid
+    if(!(m.win>.9)&&!(m.inv>0&&t*12%2>1))at(p.x,p.y,1,()=>{if(m.sup>0)orb(0,-30,48+sin(t*30)*3,'#ffe14d');skunk(0,-34,.5,{up:!p.gr&&!m.h,happy:m.sup>0||m.win>0||!p.gr,dir:-1,wear:sv.wear});E(0,-3,37,9,'#8f999f',4);E(0,-6,28,5,'#c3cbd0');R(-5,-13,10,6,2,'#6d767c',3)},p.rot);
+    g.restore();const late=m.win?0:clamp((m.time/m.par-.65)/.6,0,1);if(late&&!L.stars){g.fillStyle=`rgba(24,20,66,${late*.42})`;g.fillRect(0,0,W,H)}
+    if(m.sup>0&&!calm)for(let i=0;i<9;i++){const x=W-((t*1500+i*211)%(W+260)),y=spot(i,Math.floor(t*3))*H*.7+60;g.globalAlpha=.45;R(x,y,90,3,1.5,'#fff');g.globalAlpha=1}
+    if(!m.win){coin(30,76,13);T(m.got,48,77,30,'#ffe14d','left',8);if(b&&b.hp>0)bar(W/2-70,64,140,b.hp/b.max,'#e8323f');else bar(W/2-70,64,140,p.x/m.goal,'#5fb84a');T((m.time|0)+'s',W-46,76,24,m.time<m.par?'#fff':'#ffb0a0','center',7);for(let i=0;i<3;i++)star(W/2-26+i*26,102,10,i<m.combo||m.sup>0?'#d9ff5c':'#4a4038',3);
+      if(m.n<4){const w=this.want(),k=w===m.h;T(w?'HOLD!':'LET GO!',W/2,H-72,k?34:44+sin(t*12)*3,k?'#d9ff5c':'#ffe14d','center',10)}}
+    if(m.win>1.7)arcCard('slide');top('arcade');if(!(m.win>1.7)){T('Level '+m.n,W/2-(W<460?18:0),30,22,'#fff','center',7);if(m.time<4||b&&b.hp<=0&&m.goal-p.x>1300)tellBar(146)}}};
 /* ==== arcade games end ==== */
 /* ==== the house start ==== */
 /* ---------- a house to walk around in ---------- */
