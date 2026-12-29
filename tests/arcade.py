@@ -1,4 +1,4 @@
-"""Checks the three arcade games: python tests/arcade.py [tall|wide|flat], and python tests/arcade.py play maze 1 10 (or hop, or zoom)
+"""Checks the four arcade games: python tests/arcade.py [tall|wide|flat], and python tests/arcade.py play maze 1 10 (or hop, zoom, fly)
 The first checks the menu, touch, power-ups, the secret room and the picture speed. The second has a robot play those levels with the real
 rules and says how each went. Each takes about a minute, so run a few side by side."""
 import json, sys
@@ -27,6 +27,11 @@ HOP = "(lvl)=>{" + KEYS + """const S=__g.S.hop,V=__g.sv(),U=44;V.arc={hop:{lvl,a
 ZOOM = "(lvl)=>{" + KEYS + """const S=__g.S.zoom,V=__g.sv();V.arc={zoom:{lvl,at:lvl,st:{}}};__g.go('zoom');const m=__g.m,p=m.p;let n=0,hold=0,top=0,loops=0,was=0;
   while(!m.win&&n++<60*200){press('ArrowRight',1);const f=m.foes.find(f=>!f.out&&!f.h&&f.x-p.x>40&&f.x-p.x<60+Math.abs(p.v)*.3);if(f&&p.gr&&!m.fast&&!hold)hold=22;if(hold)hold--;press(' ',hold>2);S.up(1/60);top=Math.max(top,p.v);if(m.loop&&!was)loops++;was=!!m.loop;if(!isFinite(p.x+p.y+p.v))return{win:false,why:'lost his place'}}
   free();return{win:!!m.win,secs:n/60|0,par:m.par|0,top:top|0,hits:m.hits,loops,all:m.loops.length,got:m.got,of:m.total,stars:m.stars,lvl:V.arc.zoom.lvl}}"""
+FLY = "(lvl)=>{" + KEYS + """const S=__g.S.fly,V=__g.sv();V.arc={fly:{lvl,at:lvl,st:{}}};__g.go('fly');const m=__g.m,p=m.p;let n=0,lost=0,h=3,cool=0,want=-280;
+  while(!m.win&&n++<60*200){const q=m.gates.find(q=>!q.br&&q.x+q.w/2+24>p.x),can=m.bs&&m.bs.on&&m.shots.find(s=>s.can&&!s.hit&&s.x>p.x-10);if(q&&q.x-p.x<330){const [a,b]=S.gap(q);want=(a+b)/2}else if(can)want=can.y;else if(!q)want=-280;
+    const f=m.foes.find(f=>!f.out&&f.x>p.x-20&&f.x-p.x<130&&(!q||f.x<q.x-60));if(f&&Math.abs((f.Y||f.y)-want)<90)want=(f.Y||f.y)+((f.Y||f.y)<-270?95:-95);
+    cool--;const tap=cool<=0&&(m.wait||p.y>want+24&&p.vy>-60);press(' ',tap);if(tap)cool=7;S.up(1/60);if(m.hp<h||m.hp===3&&h===1)lost++;h=m.hp}
+  free();return{win:!!m.win,secs:n/60|0,lost,back:m.falls,got:m.got+'/'+m.all,stars:m.stars,lvl:V.arc.fly.lvl,at:m.win?'':(p.x|0)+' of '+(m.goal|0)}}"""
 a = sys.argv[1:]
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
@@ -36,12 +41,12 @@ with sync_playwright() as p:
         if name in ('flat', 'play'): x.add_init_script(NO3D)
         c = x.new_page(); c.on('pageerror', lambda e: er.append(e.stack)); c.goto((ROOT / 'index.html').as_uri()); c.wait_for_timeout(1200); g = c.evaluate; shot = lambda n: c.screenshot(path=str(SHOTS / f'arcade-{n}-{name}.png'))
         if name == 'play':
-            for l in range(int(a[2]), int(a[3]) + 1): r = g({'maze': MAZE, 'hop': HOP, 'zoom': ZOOM}[a[1]], l); ok(f'{a[1]} level {l}', r['win'] and r['lvl'] == l + 1 and r.get('loops', 0) >= r.get('all', 0) - 1, r)
+            for l in range(int(a[2]), int(a[3]) + 1): r = g({'maze': MAZE, 'hop': HOP, 'zoom': ZOOM, 'fly': FLY}[a[1]], l); ok(f'{a[1]} level {l}', r['win'] and r['lvl'] == l + 1 and r.get('loops', 0) >= r.get('all', 0) - 1, r)
             ok('no page errors', not er, er[:1]); continue
         k = min(vw / 400, vh / 700); W, H = vw / k, vh / k; cdp = x.new_cdp_session(c)
         def touch(kind, *pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': X * k, 'y': Y * k, 'id': i} for i, (X, Y) in enumerate(pts)]})
         g("__g.go('yard')"); c.wait_for_timeout(900); shot('yard'); c.touchscreen.tap(W / 2 * k, H * .8 * k); c.wait_for_timeout(500); ok(name + ': the Games machine in the yard opens the games', g('__g.scene') == 'arcade'); shot('menu')
-        ok(name + ': only level 1 of each to start', g("__g.B.filter(b=>b.y>60).length") == 6 and g("['maze','hop','zoom'].every(k=>(__g.sv().arc?.[k]?.lvl||1)===1)")); g("__g.B.filter(b=>b.y>60)[0].fn()"); c.wait_for_timeout(300); ok(name + ': the first button opens the maze', g("__g.scene==='maze'&&__g.m.n===1"))
+        ok(name + ': only level 1 of each to start', g("__g.B.filter(b=>b.y>60).length") == 8 and g("['maze','hop','zoom','fly'].every(k=>(__g.sv().arc?.[k]?.lvl||1)===1)")); g("__g.B.filter(b=>b.y>60)[0].fn()"); c.wait_for_timeout(300); ok(name + ': the first button opens the maze', g("__g.scene==='maze'&&__g.m.n===1"))
         c.wait_for_function("__g.m.ready<=0", timeout=9000); x0 = g("__g.m.p.x"); d = g("[0,2].find(d=>__g.S.maze.free(__g.m.p.x,__g.m.p.y,d))"); s = 1 if d == 0 else -1
         touch('touchStart', (W / 2, H / 2)); touch('touchMove', (W / 2 + s * 40, H / 2 + 3)); touch('touchEnd'); c.wait_for_timeout(450); ok(name + ': a swipe moves him', (g("__g.m.p.x") - x0) * s > 0); shot('maze')
         r = g("()=>{const m=__g.m,S=__g.S.maze,k=[...m.big][0];m.ready=0;m.p.x=k%m.c;m.p.y=k/m.c|0;m.p.d=-1;m.p.k=0;S.eat();const f=m.foes[0],s=m.sup>3&&f.sc;Object.assign(f,{x:m.p.x,y:m.p.y,d:-1,k:0,wait:0});m.p.want=-1;const c0=__g.sv().coins;S.up(1/60);return[s,f.out>0,__g.sv().coins-c0,m.hp]}"); ok(name + ': stinky trash lets him chase the bad guys', r[0] and r[1] and r[2] >= 2 and r[3] == 3, r)
@@ -52,15 +57,18 @@ with sync_playwright() as p:
         r = g("()=>{const S=__g.S.hop,out=[];for(let l=1;l<=36;l++){__g.sv().arc.hop={lvl:40,at:l,st:{}};S.init();const m=__g.m;for(const o of m.gold)if(S.solid(o.x,o.y))out.push(l+' gold in a wall');for(const f of m.foes)if(!f.pipe&&S.solid(f.x,f.y-20))out.push(l+' '+f.k+' in a wall');if(l%5===0&&m.foes.filter(f=>f.boss).length!==1)out.push(l+' boss')}return[...new Set(out)]}"); r2 = g("()=>{const S=__g.S.hop,out=[];for(let l=1;l<=36;l++){__g.sv().arc.hop={lvl:40,at:l,st:{}};S.init();const G=__g.m.G,n=__g.m.len;for(let x=1;x<n-1;x++)if(G[x][11]==='g'&&!G[x][10]){let a=x,b=x;while(a>0&&!G[a][10]&&G[a][11])a--;while(b<n&&!G[b][10]&&G[b][11])b++;const h=i=>{let k=0;while(k<11&&G[i]&&G[i][10-k])k++;return k};if(G[a][11]&&G[b]&&G[b][11]&&h(a)>3&&h(b)>3&&h(b)<11)out.push(l+' at '+x)}}return[...new Set(out)]}"); ok(name + ': no hole he cannot jump out of', not r2, r2[:6]); ok(name + ': nothing is stuck in a wall in 36 levels', not r, r[:6])
         g("__g.go('zoom')"); c.wait_for_timeout(500); touch('touchStart', (153, H - 74)); c.wait_for_timeout(1500); r = g("[__g.m.p.x,__g.m.p.v]"); shot('zoom'); touch('touchEnd'); ok(name + ': holding the arrow runs fast', r[0] > 250 and r[1] > 300, r)
         r = g("()=>{const S=__g.S.zoom,m=__g.m;m.got=20;m.inv=0;S.hurt('x','#fff');const a=[m.got,m.scat.length];for(let i=0;i<200;i++)S.up(1/60);return[...a,m.p.gr,m.win]}"); ok(name + ': a bump only drops some gold', r[:2] == [6, 14] and r[2] == 1 and not r[3], r)
-        for s in ['hop', 'maze', 'zoom', 'arcade', 'hop', 'yard']: g(f"__g.go('{s}')"); c.wait_for_timeout(250)
-        for s, l in [('maze', 9), ('hop', 13), ('zoom', 17)]:
+        g("__g.go('fly')"); c.wait_for_timeout(900); r = g("[__g.m.p.x,__g.m.wait]"); ok(name + ': the flying game waits for the first tap', r == [60, 1], r); y0 = g("__g.m.p.y"); c.touchscreen.tap(W / 2 * k, H / 2 * k); c.wait_for_timeout(120); r = g("[__g.m.p.y,__g.m.wait,__g.m.p.x]"); shot('fly'); ok(name + ': a tap makes him fly up', r[0] < y0 - 12 and r[1] == 0 and r[2] > 60, r)
+        r = g("()=>{const S=__g.S.fly,m=__g.m,p=m.p,out=[];const q=m.gates[4];p.x=q.x-10;for(let i=0;i<3;i++){m.inv=0;m.sup=0;m.wait=0;p.x=m.gates[4].x-10;p.y=S.gap(q)[1]+60;p.vy=0;S.up(1/60);out.push(m.hp)}return[out,m.falls,m.wait,p.x>=60&&p.x<q.x-500,m.win]}"); ok(name + ': pipes only cost hearts, and he starts again a little way back', r == [[2, 1, 3], 1, 1, True, 0], r)
+        r = g("()=>{const S=__g.S.fly;__g.go('fly');const m=__g.m,p=m.p;m.wait=0;p.y=-40;p.vy=300;for(let i=0;i<9;i++)S.up(1/60);const a=[p.vy<0,m.hp];const b=m.beans[0];p.x=b.x;p.y=b.y;S.up(1/60);a.push(m.sup>2);const q=m.gates.find(q=>q.x>p.x);p.x=q.x;p.y=S.gap(q)[0]-40;S.up(1/60);return[...a,q.br,m.hp]}"); ok(name + ': the ground bounces him, and beans let him smash a pipe', r == [True, 3, True, 1, 3], r)
+        for s in ['hop', 'maze', 'fly', 'zoom', 'arcade', 'hop', 'yard']: g(f"__g.go('{s}')"); c.wait_for_timeout(250)
+        for s, l in [('maze', 9), ('hop', 13), ('fly', 22), ('zoom', 17)]:
             g(f"()=>{{const A=__g.sv().arc;A.{s}.lvl=30;A.{s}.at={l};__g.go('{s}')}}"); c.keyboard.down('ArrowRight'); c.wait_for_timeout(2500); n = g("()=>new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t<2000?requestAnimationFrame(f):r(n/2)};f()})"); c.keyboard.up('ArrowRight'); shot(s + str(l)); ok(f'{name}: {s} runs smoothly', n > 40, n)
         g("()=>{__g.m.p.x=__g.m.goal-60;Object.assign(__g.m.p,{y:__g.S.zoom.gd(__g.m.goal-60),gr:1,pl:null,v:300});__g.m.loop=null}"); c.keyboard.down('ArrowRight'); c.wait_for_function("__g.B.some(b=>b.main)", timeout=9000); c.keyboard.up('ArrowRight'); c.wait_for_timeout(1500); shot('win'); g("__g.B.find(b=>b.main).fn()"); c.wait_for_timeout(300); ok(name + ': Next level goes on', g("__g.scene==='zoom'&&__g.m.n===18"))
         g("__g.go('arcade')"); c.wait_for_timeout(300); c.reload(); c.wait_for_timeout(800); ok(name + ': levels and stars are saved', g("__g.sv().arc.zoom.st[17]>=1&&__g.sv().arc.maze.lvl===30")); 
         g("()=>{const A=__g.sv().arc;A.maze={lvl:12,at:12,st:{1:3,2:2}};__g.go('arcade')}"); c.wait_for_timeout(300); g("__g.B.filter(b=>b.y>60)[1].fn()"); c.wait_for_timeout(600); shot('map'); r = g("[__g.scene,__g.B.filter(b=>b.y>60).length]"); ok(name + ': the map opens every level reached so far', r == ['arcmap', 12], r)
         g("__g.B.filter(b=>b.y>60)[3].fn()"); c.wait_for_timeout(300); ok(name + ': a level on the map starts it', g("__g.scene==='maze'&&__g.m.n===4"))
         r = g("()=>{const V=__g.sv(),A=V.arc,n0=V.own.length,win=n=>{A.maze.at=n;A.maze.lvl=Math.max(A.maze.lvl,n);__g.go('maze');const m=__g.m,k=[...m.dots][0];m.dots.clear();m.big.clear();m.ready=0;__g.S.maze.eat();__g.S.maze.up(1/60);return V.own.length-n0};const a=win(12);A.maze.lvl=15;const b=win(15);return[a,b,win(15),new Set(V.own).size===V.own.length]}"); c.wait_for_timeout(2600); shot('prize'); ok(name + ': the fifth level gives one prize, once', r == [0, 1, 1, True], r)
-        for s, l in [('maze', 7), ('maze', 10), ('hop', 21), ('hop', 33), ('hop', 41), ('hop', 46), ('zoom', 6), ('zoom', 16), ('zoom', 36)]:
+        for s, l in [('maze', 7), ('maze', 10), ('hop', 21), ('hop', 33), ('hop', 41), ('hop', 46), ('zoom', 6), ('zoom', 16), ('zoom', 36), ('fly', 3), ('fly', 12), ('fly', 17), ('fly', 28), ('fly', 47)]:
             g(f"()=>{{const A=__g.sv().arc;A.{s}.lvl=50;A.{s}.at={l};__g.go('{s}')}}"); c.keyboard.down('ArrowRight'); c.wait_for_timeout(3300); shot(s + str(l)); c.keyboard.up('ArrowRight')
         g("()=>{const A=__g.sv().arc;A.hop.lvl=51;__g.go('arcade')}"); c.wait_for_timeout(200); g("__g.B.filter(b=>b.y>60)[3].fn()"); c.wait_for_timeout(1200); shot('mapfull'); ok(name + ': no page errors', not er, er[:1]); x.close()
     b.close()
