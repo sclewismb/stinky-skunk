@@ -140,7 +140,7 @@ The Games machine in the yard opens `arcade`, a menu of five games (`ARC`), betw
 - Test: `python tests/arcade.py`, then `python tests/arcade.py play maze 1 50` (or `hop`, `zoom`, `fly`, `slide`; for `slide` add `late` or `never` for a slow or hands-off player), where a robot plays the levels with the real rules. It must be able to finish all 50; run it after any change to levels.
 
 ## The house you walk around in
-`home` opens from My house on the pet screen and the door in the yard. All of it sits between the `the house start` and `the house end` comments in `index.html`. It is separate from `house`, the room grid used in a level.
+`home` opens from My house on the pet screen, the door in the yard and the road. `Go outside` leads to the road. All of it sits between the `the house start` and `the house end` comments in `index.html`. It is separate from `house`, the room grid used in a level.
 - Seen from the side. Tap or hold the floor and he walks there (or use the arrow keys); tap a thing and he goes and uses it. Nothing can be lost.
 - `HOME` has the four rooms: `down` (stairs, lounge and kitchen in one long room, with the bathroom and bedroom doors at the top of the stairs), `beda`, `bedb`, `bath`. `x` runs along the room, minus `y` is up from the floor line, `d` is how far he stands from the wall. `gnd()` is the floor height, which is where the stairs are.
 - In each room: `paint` is the still picture, made once by `homePic()`; `live` and `over` are what moves behind and in front of him; `fu` is furniture `[piece, x, d]`; `th` is what can be used, made with `bb(x, y, w, h, action, options)`. `n` gives it a name tag, `door` makes a door swing first, `i` acts at once without walking there.
@@ -149,6 +149,17 @@ The Games machine in the yard opens `arcade`, a menu of five games (`ARC`), betw
 - `homeVisit('bath','shower')` plays rooms and comes back to the house: `from` says where to return.
 - Keep the layout and sizes made for play. Never add an address, real measurements, photos or family details, here or in comments.
 - Test: `python tests/home.py`.
+
+## The road of houses
+`Our road` on the pet screen, and the front door of the house, lead to a road with our house in the middle and six neighbours. It sits between the `the road start` and `the road end` comments in `index.html`, and is built on the walk-around house: `road` and each neighbour's home are more rooms in `HOME`.
+- `FR` has one row per house: where it stands, `ex` (paints the outside), `dr` (its front door), `who` (who lives there). Tap a house, or its picture in the bar at the bottom (`roadBar()`), and he goes in.
+- To add a neighbour: a row in `FR`, a room in `HOME` with the same name, furniture in `FURN`, and a wider `road`. The bar and the count of stars follow by themselves.
+- Every thing with a `u` in a neighbour's house is a surprise, counted once by `foundIt()` and kept in `sv.road`. Finding all in a house: 20 gold and a star over its door. All six houses: something new to wear. Don't rename a `u`, or it can be found twice.
+- On the road: the garage opens the races, the gate opens the yard, and trucks and cars go past (`CARS`) and answer a tap.
+- It is night on the road when it is night outside (`DAY()`).
+- Our house is drawn roughly from the outside. Never add a house number, street name, address or photo.
+- Furniture pictures are big. `needs()` lists what each place uses, and `hold()` keeps only the road and the last two houses: keeping them all took nearly four times the memory and could crash a tablet. `knock()` shows "Knock knock!" while missing ones are taken, instead of freezing. Don't take them on the pet screen: it made poking him jerky.
+- Test: `python tests/road.py`, or with `tall`, `wide` or `flat` for one shape.
 
 ## One round of play
 `pet` -> `street` (eat trash, spray mobs) -> `house` -> 7 rooms in order: `eat`, `bath`, `wash`, `toilet`, `shower`, `bed`, `video` -> `win` (free clothing item) -> next `street`.
@@ -176,7 +187,7 @@ The Games machine in the yard opens `arcade`, a menu of five games (`ARC`), betw
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, arc{maze, hop, zoom, fly, slide: {lvl, at, st{level: stars}}}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, arc{maze, hop, zoom, fly, slide: {lvl, at, st{level: stars}}}, road{house: [surprises found], won}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
