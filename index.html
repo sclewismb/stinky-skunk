@@ -45,7 +45,7 @@ addEventListener('resize',size);
 /* ---------- save ---------- */
 // The look: 'block' (everything is cubes) or 'fluffy'. Read before anything is built; changing it reopens the game.
 let BLK=true;try{BLK=(JSON.parse(localStorage.getItem('stinky-skunk'))||{}).look!=='fluffy'}catch(e){}if(BLK)K='#221d1a';
-let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,quiet:false,need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},cups:[0,0,0,0],mine:{lvl:1,pick:0,boot:0,lamp:0,got:[]},seen:0};
+let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,quiet:false,need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},cups:[0,0,0,0],mine:{lvl:1,at:0,pick:0,boot:0,lamp:0,heart:0,st:{},got:[]},seen:0};
 function load(d){if(!d)try{d=JSON.parse(localStorage.getItem('stinky-skunk'))}catch(e){}
   if(d&&d.lvl)sv={...sv,...d,wear:{...sv.wear,...d.wear},need:{...sv.need,...d.need},mine:{...sv.mine,...d.mine}};
   if(!NAMES[sv.wear.who])sv.wear.who='brooks';KID=NAMES[sv.wear.who];
@@ -958,92 +958,164 @@ S.yard={init(){m={hop:0,tr:0,go:0};say('Where shall we go, '+KID+'?');if(S3&&M3&
     btn(W/2-88,H-74,176,56,'Trash hunt','#ff5c39',()=>go('street'),23,1);top('pet');T(OWNER+"'s yard",W/2,82,34,'#d9ff5c','center',10)}};
 
 /* ---------- the gold mine under the house ---------- */
-// camp: get ready and spend gold. mine: explore in the dark with a helmet lamp, find the treasure chest.
-const ZONE=[{n:'Under the House',floor:'#8d7a64',top:'#2b2622',face:'#8a5a44',goo:'#7ddc2a',rock:0},{n:'Crystal Cave',floor:'#6f787c',top:'#22292d',face:'#5d6f78',goo:'#58e0c0',rock:1},{n:'Slime Cave',floor:'#6a7050',top:'#20261b',face:'#5c6b3a',goo:'#b6e828',rock:2}],
+// camp: get ready, pick a level and spend gold. levels: the map. mine: explore in the dark with a helmet lamp, find the treasure chest.
+// 10 caves of 5 levels. k: how floor and walls are drawn. foes: who lives there. boss: who guards level 5. open: how often two rooms become one. ice, vent: slippery floor, puffing holes.
+const ZONE=[{n:'Under the House',floor:'#8d7a64',top:'#2b2622',face:'#8a5a44',goo:'#7ddc2a',rock:0,k:'wood',dk:'9,22,13',foes:['zombie','spider'],boss:'zombie',bn:'Big Zombie',open:0,mix:['slime','slime','gold','rocks','crate','pillar']},
+  {n:'Crystal Cave',floor:'#6f787c',top:'#22292d',face:'#5d6f78',goo:'#58e0c0',rock:1,dk:'8,18,30',foes:['skeleton','bat','spider'],boss:'spider',bn:'Giant Spider',open:.2,mix:['slime','gold','rocks','rocks','pillar','crate']},
+  {n:'Slime Cave',floor:'#6a7050',top:'#20261b',face:'#5c6b3a',goo:'#b6e828',rock:2,dk:'12,24,6',foes:['blob','zombie','bat'],boss:'blob',bn:'King Slime',open:.3,mix:['slime','slime','slime','gold','rocks','pillar']},
+  {n:'Mole Town',floor:'#8a6442',top:'#33231a',face:'#7a4f30',goo:'#8a5a2a',rock:2,k:'dirt',dk:'24,14,6',foes:['mole','goblin','zombie'],boss:'mole',bn:'Boss Mole',open:.15,mix:['crate','crate','gold','rocks','pillar','slime']},
+  {n:'Ice Cave',floor:'#a9c6d3',top:'#2a4354',face:'#7fb2ca',goo:'#4fb8e8',rock:0,dk:'6,22,38',foes:['snowie','bat','blob'],boss:'snowie',bn:'Big Frosty',open:.35,ice:1,mix:['slime','slime','gold','rocks','pillar','pillar']},
+  {n:'Chili Cave',floor:'#6b4a40',top:'#2a1512',face:'#8a3d2a',goo:'#ff8a2a',rock:2,k:'dirt',dk:'34,10,4',foes:['chili','goblin','spider'],boss:'chili',bn:'Hot Hot Chili',open:.25,vent:2,mix:['slime','slime','gold','rocks','crate','pillar']},
+  {n:'Bone Cave',floor:'#8d8672',top:'#2c2a24',face:'#b3aa8e',goo:'#9ad04a',rock:1,dk:'20,18,10',foes:['skeleton','ghost','bat'],boss:'skeleton',bn:'Bone Boss',open:.2,vent:1,mix:['pillar','pillar','gold','rocks','slime','crate']},
+  {n:'Toilet Paper Tomb',floor:'#b39a68',top:'#3a2e1a',face:'#c4a468',goo:'#7ddc2a',rock:2,dk:'30,22,6',foes:['mummy','ghost','spider'],boss:'mummy',bn:'Mega Mummy',open:.1,vent:1,mix:['crate','pillar','gold','slime','slime','crate']},
+  {n:'Rocky Deep',floor:'#626a5c',top:'#1f241e',face:'#56614c',goo:'#b6e828',rock:1,dk:'8,18,8',foes:['golem','mole','goblin','chili'],boss:'golem',bn:'Rocky the Rock',open:.4,vent:1,mix:['rocks','rocks','gold','pillar','slime','crate']},
+  {n:'Star Cave',floor:'#4d5878',top:'#141a30',face:'#3f5488',goo:'#5fe0ff',rock:0,dk:'6,8,34',foes:['ghost','snowie','mummy','golem','goblin','chili','mole'],boss:'goblin',bn:'King of Thieves',open:.3,ice:.5,vent:2,mix:['slime','slime','gold','rocks','pillar','crate']}],
   GOLDEN=['Fish bone','Banana peel','Apple core','Tin can','Old sock','Pizza','Goo jar','Burger','Toilet'],
-  UP=[['pick','Pickaxe','Smash faster'],['boot','Boots','Walk faster'],['lamp','Lamp','See further']],UPC=[15,30,60,100];
-const zoneOf=n=>((n-1)/3|0)%3,TL=64,helm=()=>({...sv.wear,hat:'helmet'});
-S.camp={init(){m={};if(S3&&M3&&!this.w){this.w=1;for(const n of['zombie','skeleton','spider'])for(let f=0;f<5;f++)warm.push(['spr',[n,f],MZ])}say('Ready to dig, '+KID+'?')},draw(){warmUp();const M=sv.mine,z=zoneOf(M.lvl),w=Math.min(W-20,520),x0=W/2-w/2;
+  UP=[['pick','Pickaxe','Hit harder'],['boot','Boots','Run faster'],['lamp','Lamp','See further'],['heart','Hearts','Last longer']],UPC=[15,30,60,100,160,240],LEVELS=50,
+  // what has to be done before the chest opens
+  JOBS=[['Find the treasure chest!','Find the chest'],['Find the key! Then the chest!','Find the key'],['Collect 3 stars!','Collect 3 stars'],['Bonk all the bad guys!','Bonk them all'],['Beat the boss!','Boss!']];
+const zoneOf=n=>((n-1)/5|0)%10,jobOf=n=>(n-1)%5,TL=64,helm=()=>({...sv.wear,hat:'helmet'}),lvlAt=()=>clamp(sv.mine.at||sv.mine.lvl,1,sv.mine.lvl),lifes=()=>3+Math.ceil((sv.mine.heart||0)/2);
+const mstars=(n,x,y,r)=>{const v=(sv.mine.st||{})[n]||0;for(let i=0;i<3;i++)star(x+(i-1)*r*2.1,y,r,i<v?'#ffe14d':'#4a4038',r>8?3:1.5)};
+// Without 3D each bad guy is drawn once, big, and that picture is reused
+const foeC={},foePic=(k,f=0)=>{if(spr(FOES[k]?'f-'+k:k,f))return;let c=foeC[k];if(!c){c=foeC[k]=document.createElement('canvas');const o=g,z=3;c.width=c.height=150*z;g=c.getContext('2d');g.lineJoin=g.lineCap='round';g.scale(z,z);g.translate(75,75);FOES[k]?shapesFlat(FOES[k]):PLAIN[k]();g=o}g.drawImage(c,-75,-75,150,150)};
+S.camp={init(){m={};const M=sv.mine;if(S3&&M3){const z=ZONE[zoneOf(lvlAt())];for(const n of[...z.foes,z.boss])for(let f=0;f<5;f++)warm.push(['spr',[FOES[n]?'f-'+n:n,f],MZ])}say('Ready to dig, '+KID+'?')},draw(){warmUp();const M=sv.mine,n=lvlAt(),z=zoneOf(n),w=Math.min(W-20,520),x0=W/2-w/2;
     backdrop('camp',o=>{const {G,box,lin,glow}=o;if(BLK){for(let x=0;x<W;x+=32)for(let y=0;y<H;y+=32)block(G,x,y,spot(x,y)>.85?'#7c6a4a':'#6f726f','stone')}else{box(0,0,W,H,0,lin(0,0,0,H,'#6b5a4c','#4a3d34'));for(let i=0;i<120;i++)o.el(i*97%W,i*61%H,14+i%5*9,9+i%4*6,i%2?'rgba(0,0,0,.12)':'rgba(255,230,190,.07)')}for(const x of[8,W-34]){box(x,60,26,H,3,'#7a4f2a');box(x+4,60,5,H,0,'rgba(255,255,255,.14)')}box(0,52,W,28,3,'#8a5a30');glow(W/2,H*.3,260,'rgba(255,210,120,.5)','rgba(255,190,90,0)')});
-    top('yard');T('Gold mine',W/2,100,40,'#ffe14d','center',12);const cy=H*.29;at(W/2+Math.min(108,W*.26),cy+22,1.05,()=>pic('mcart'));at(W/2-Math.min(112,W*.27),cy+16,1.1,()=>pic('pick'),-.4);E(W/2,cy+74,64,12,'rgba(0,0,0,.3)');skunk(W/2,cy,1.2,{wear:helm(),happy:1});
-    const y1=cy+92;btn(W/2-Math.min(150,w/2),y1,Math.min(300,w),66,'Dig! Level '+M.lvl,'#3fae49',()=>go('mine'),29,1);T(ZONE[z].n,W/2,y1+88,20,'#fff','center',6);
-    const y2=y1+108,cw=w/3;UP.forEach(([k,n,s],i)=>{const v=M[k],x=x0+i*cw,c=UPC[v],ok=c&&sv.coins>=c;R(x+4,y2,cw-8,124,14,BLK?'#8a6238':'#fff3dc',4);T(n,x+cw/2,y2+20,20,'#fff','center',6);T(s,x+cw/2,y2+42,Math.min(15,cw/9),'#fff','center',5);for(let j=0;j<4;j++)R(x+cw/2-34+j*18,y2+55,14,10,3,j<v?'#ffd23b':'#4a4038',2);
-      if(c){btn(x+12,y2+72,cw-24,44,'',ok?'#3fae49':'#80837f',()=>{if(sv.coins<c){word(W/2,y2-10,'Need more gold!','#ffe14d');snd.ouch();return}sv.coins-=c;M[k]++;snd.win();word(x+cw/2,y2,'Better '+n.toLowerCase()+'!','#d9ff5c');puff(x+cw/2,y2+50,12,'#ffd23b',140,6);save()},20);coin(x+cw/2-20,y2+94,11);T(c,x+cw/2-4,y2+95,22,'#fff','left',6)}else T('Best!',x+cw/2,y2+94,24,'#ffe14d','center',7)});
-    const y3=y2+136,hh=Math.min(150,H-y3-8);R(x0+4,y3,w-8,hh,12,BLK?'#5e432a':'#4a3022',4);T('Golden trash: '+M.got.length+' of 9',W/2,y3+17,17,'#ffe14d','center',5);const n=w>440||hh<120?9:5,rows=n===9?1:2,sw=(w-24)/n,sh=(hh-30)/rows;
-    for(let i=0;i<9;i++){const x=x0+12+sw*(i%n+.5)+(rows>1&&i>4?sw/2:0),y=y3+28+sh*((i/n|0)+.5);if(M.got.includes(i))prize(i,x,y,Math.min(sw,sh)*.86);else T('?',x,y,28,'#8a7a66','center',4)}}};
+    top('yard');T('Gold mine',W/2,86,38,'#ffe14d','center',12);const cy=Math.max(205,H*.27);at(W/2+Math.min(112,W*.27),cy+20,1.25,()=>foePic(ZONE[z].foes[0],(t*5|0)&3));at(W/2-Math.min(112,W*.27),cy+20,1.25,()=>foePic(ZONE[z].foes[1],(t*5+2|0)&3),0,-1);E(W/2,cy+74,64,12,'rgba(0,0,0,.3)');skunk(W/2,cy+8,1.05,{wear:helm(),happy:1});
+    const y1=cy+90,bw=Math.min(224,w-128);btn(W/2-bw/2,y1,bw,66,'Level '+n,'#3fae49',()=>go('mine'),31,1);if(n>1)btn(W/2-bw/2-58,y1+6,50,54,'<','#2f8cff',()=>{M.at=n-1;save()},30);if(n<M.lvl)btn(W/2+bw/2+8,y1+6,50,54,'>','#2f8cff',()=>{M.at=n+1;save()},30);
+    T(ZONE[z].n+': '+JOBS[jobOf(n)][1],W/2,y1+88,Math.min(19,W/21),'#fff','center',6);if(M.st&&M.st[n])mstars(n,W/2,y1+113,9);
+    const y2=y1+130,cw=w/4;UP.forEach(([k,nm,s],i)=>{const v=M[k]||0,x=x0+i*cw,c=UPC[v],ok=c&&sv.coins>=c;R(x+3,y2,cw-6,124,14,BLK?'#8a6238':'#fff3dc',4);T(nm,x+cw/2,y2+20,18,'#fff','center',6);T(s,x+cw/2,y2+42,Math.min(15,cw/8.2),'#fff','center',4);for(let j=0;j<6;j++)R(x+cw/2-36+j*12,y2+55,10,10,2,j<v?'#ffd23b':'#4a4038',1.5);
+      if(c){btn(x+9,y2+72,cw-18,44,'',ok?'#3fae49':'#80837f',()=>{if(sv.coins<c){word(W/2,y2-10,'Need more gold!','#ffe14d');snd.ouch();return}sv.coins-=c;M[k]=v+1;snd.win();word(clamp(x+cw/2,90,W-90),y2,'Better '+nm.toLowerCase()+'!','#d9ff5c');puff(x+cw/2,y2+50,12,'#ffd23b',140,6);save()},20);coin(x+cw/2-20,y2+94,10);T(c,x+cw/2-6,y2+95,20,'#fff','left',6)}else T('Best!',x+cw/2,y2+94,22,'#ffe14d','center',7)});
+    const y3=y2+134;btn(W/2-Math.min(150,w/2),y3,Math.min(300,w),50,'All levels','#c07bdd',()=>go('levels'),25);
+    const y4=y3+62,hh=Math.min(120,H-y4-6);if(hh>58){R(x0+4,y4,w-8,hh,12,BLK?'#5e432a':'#4a3022',4);T('Golden trash: '+M.got.length+' of 9',W/2,y4+15,16,'#ffe14d','center',5);const sw=(w-24)/9,sh=hh-26;for(let i=0;i<9;i++){const x=x0+12+sw*(i+.5),y=y4+24+sh/2;if(M.got.includes(i))prize(i,x,y,Math.min(sw,sh)*.92);else T('?',x,y,26,'#8a7a66','center',4)}}}};
+// The map: a row for each cave. Finished levels can be played again for more stars
+S.levels={init(){m={}},draw(){const M=sv.mine;g.fillStyle=BLK?'#3b352e':'#2f2824';g.fillRect(0,0,W,H);top('camp');T('Levels',W/2,34,34,'#ffe14d','center',9);const two=W>H*1.1?2:1,cw=Math.min(560,W/two),rh=(H-66)/(10/two),x1=W/2-cw*two/2;
+    ZONE.forEach((z,i)=>{const x=x1+(two>1?(i/5|0)*cw:0)+6,y=62+(two>1?i%5:i)*rh,w=cw-12,open=M.lvl>i*5;R(x,y,w,rh-6,12,open?z.face:'#4a4744',3);T(open?z.n:'?',x+10,y+13,16,'#fff','left',5);
+      for(let j=0;j<5;j++){const n=i*5+j+1,ok=n<=M.lvl,s=(w-(rh>90?96:84))/5,bx=x+8+j*s,by=y+25,bh=rh-37;if(ok){btn(bx,by,s-6,bh-2,'',n===M.lvl?'#3fae49':z.floor,()=>{M.at=n;save();go('camp')});T(n,bx+s/2-3,by+bh*.36,Math.min(25,bh*.55),'#fff','center',6);mstars(n,bx+s/2-3,by+bh*.8,Math.min(6.5,bh*.15))}else{R(bx,by,s-6,bh,10,'#38342f',3);T(j===4?'!':'?',bx+s/2-3,by+bh/2,20,'#6d665e','center',3)}}
+      if(open)at(x+w-(rh>90?46:40),y+rh*.52,Math.min(.95,rh/92),()=>foePic(z.boss));else T('?',x+w-40,y+rh*.5,34,'#6d665e','center',4)})}};
 
 // Rooms on a grid, joined by doorways. '#' wall, '.' floor, 's' slime, 'o' floor with something solid on it
-function digMine(n){const C=n<2?2:3,Q=n<4?2:3,gw=C*8+1,gh=Q*8+1,G=Array.from({length:gh},()=>Array(gw).fill('#')),key=(i,j)=>j*C+i,link=[];
+function digMine(n){const Z=ZONE[zoneOf(n)],job=jobOf(n),cave=zoneOf(n),D=n-1,C=n<2?2:job===4&&cave<4?2:n<22?3:4,Q=n<3?2:n<37?3:4,gw=C*8+1,gh=Q*8+1,G=Array.from({length:gh},()=>Array(gw).fill('#')),key=(i,j)=>j*C+i,link=[];
   for(let j=0;j<Q;j++)for(let i=0;i<C;i++)for(let y=1;y<8;y++)for(let x=1;x<8;x++)G[j*8+y][i*8+x]='.';
-  const seen=new Set([0]),near=(i,j)=>[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].filter(([a,b])=>a>=0&&b>=0&&a<C&&b<Q),door=(i,j,a,b)=>{link.push([key(i,j),key(a,b)]);if(a!==i){const x=Math.max(i,a)*8;for(const y of[3,4])G[j*8+y][x]='.'}else{const y=Math.max(j,b)*8;for(const x of[3,4])G[y][i*8+x]='.'}};
+  // a doorway, or sometimes the whole wall gone to make one big room
+  const wide=[],seen=new Set([0]),near=(i,j)=>[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].filter(([a,b])=>a>=0&&b>=0&&a<C&&b<Q),door=(i,j,a,b)=>{link.push([key(i,j),key(a,b)]);const big=Math.random()<Z.open;if(a!==i){const x=Math.max(i,a)*8;for(const y of big?[2,3,4,5,6]:[3,4])G[j*8+y][x]='.'}else{const y=Math.max(j,b)*8;for(const x of big?[2,3,4,5,6]:[3,4])G[y][i*8+x]='.'}};
   const walk=[[0,0]];while(walk.length){const [i,j]=walk[walk.length-1],o=near(i,j).filter(([a,b])=>!seen.has(key(a,b)));if(!o.length){walk.pop();continue}const [a,b]=pick(o);seen.add(key(a,b));door(i,j,a,b);walk.push([a,b])}
   for(let k=0;k<(C*Q>5?2:1);k++){const i=rnd(0,C)|0,j=rnd(0,Q)|0,[a,b]=pick(near(i,j)),u=key(i,j),v=key(a,b);if(!link.some(l=>l.includes(u)&&l.includes(v)))door(i,j,a,b)}
-  const far={0:0},qu=[0];while(qu.length){const u=qu.shift();for(const l of link)if(l.includes(u)){const v=l[0]===u?l[1]:l[0];if(!(v in far)){far[v]=far[u]+1;qu.push(v)}}}const end=+Object.keys(far).sort((a,b)=>far[b]-far[a])[0];
-  const th=[],pit=[],bad=[],mid=(x,y)=>({x:(x+.5)*TL,y:(y+.5)*TL}),solid=(x,y,k,hp)=>{G[y][x]='o';th.push({k,hp,max:hp,gx:x,gy:y,...mid(x,y),sh:0})},loot=(x,y,k)=>th.push({k,...mid(x,y),l:1});
-  for(let j=0;j<Q;j++)for(let i=0;i<C;i++){const r=key(i,j),X=i*8+1,Y=j*8+1;let slime=0;
-    [[0,0,2,2],[4,0,3,2],[0,4,2,3],[4,4,3,3]].sort(()=>Math.random()-.5).forEach(([a,b,w,h],n0)=>{if(r===0&&a+b===0)return;let k=r===0?pick(['rocks','gold','crate']):n0===0?'rocks':pick(['slime','slime','gold','rocks','crate','pillar']);if(k==='slime'&&slime++>1)k='gold';
-      if(k==='slime'){for(let y=0;y<h;y++)for(let x=0;x<w;x++)G[Y+b+y][X+a+x]='s';pit.push({x:(X+a)*TL,y:(Y+b)*TL,w:w*TL,h:h*TL,s:rnd(0,99)})}
-      if(k==='rocks'){const c=[[0,0],[1,1],[w-1,0],[0,h-1]].filter((q,z,A)=>A.findIndex(p=>p[0]===q[0]&&p[1]===q[1])===z).sort(()=>Math.random()-.5).slice(0,2+(w>2?1:0));for(const [x,y] of c)solid(X+a+x,Y+b+y,Math.random()<.4?'rock2':'rock'+(zoneOf(sv.mine.lvl)===1?1:0),3)}
+  const far={0:0},qu=[0];while(qu.length){const u=qu.shift();for(const l of link)if(l.includes(u)){const v=l[0]===u?l[1]:l[0];if(!(v in far)){far[v]=far[u]+1;qu.push(v)}}}const byFar=Object.keys(far).map(Number).sort((a,b)=>far[b]-far[a]),end=byFar[0];
+  // round off some corners so caves look dug, not built
+  if(Z.k!=='wood')for(let r=0;r<C*Q;r++)for(const [x,y] of[[1,1],[7,1],[1,7],[7,7]])if(r&&Math.random()<.6)G[(r/C|0)*8+y][r%C*8+x]='#';
+  const th=[],pit=[],bad=[],vent=[],mid=(x,y)=>({x:(x+.5)*TL,y:(y+.5)*TL}),solid=(x,y,k,hp)=>{if(G[y][x]!=='.')return;G[y][x]='o';th.push({k,hp,max:hp,gx:x,gy:y,...mid(x,y),sh:0})};
+  for(let j=0;j<Q;j++)for(let i=0;i<C;i++){const r=key(i,j),X=i*8+1,Y=j*8+1;let slime=0;if(r===end&&job===4)continue;
+    [[0,0,2,2],[4,0,3,2],[0,4,2,3],[4,4,3,3]].sort(()=>Math.random()-.5).forEach(([a,b,w,h],n0)=>{if(r===0&&a+b===0)return;let k=r===0?pick(['rocks','gold','crate']):n0===0?'rocks':pick(Z.mix);if(k==='slime'&&slime++>(D>9?1:0)+(cave===2?1:0))k='gold';
+      if(k==='slime'){let ok=1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(G[Y+b+y][X+a+x]!=='.')ok=0;if(!ok)k='gold';else{for(let y=0;y<h;y++)for(let x=0;x<w;x++)G[Y+b+y][X+a+x]='s';pit.push({x:(X+a)*TL,y:(Y+b)*TL,w:w*TL,h:h*TL,s:rnd(0,99)})}}
+      if(k==='rocks'){const c=[[0,0],[1,1],[w-1,0],[0,h-1]].filter((q,z,A)=>A.findIndex(p=>p[0]===q[0]&&p[1]===q[1])===z).sort(()=>Math.random()-.5).slice(0,2+(w>2?1:0));for(const [x,y] of c)solid(X+a+x,Y+b+y,Math.random()<.4?'rock2':Z.rock===2?pick(['rock0','rock1']):'rock'+Z.rock,3)}
       if(k==='gold')for(let q=0;q<3+w;q++)th.push({k:'nug',x:(X+a+rnd(.3,w-.3))*TL,y:(Y+b+rnd(.3,h-.3))*TL,l:1});
       if(k==='crate'){solid(X+a,Y+b,'crate',1);if(w>2)solid(X+a+2,Y+b+1,'crate',1)}
       if(k==='pillar')G[Y+b+(b?1:0)][X+a+(a?1:0)]='#'});
-    if(r&&r!==end&&bad.length<n*.4)bad.push({...mid(X+2,Y),a:rnd(0,TAU),w:0})}
-  const e=mid((end%C)*8+3,(end/C|0)*8+3);th.push({k:'chest',...e,x:e.x+TL/2,y:e.y+TL/2});// one monster in every room but the first, taking turns, so all three turn up in every mine
-  const mon=[],MK=['zombie','skeleton','spider'].sort(()=>Math.random()-.5);for(let r=1;r<C*Q;r++){const a=mid((r%C)*8+3,(r/C|0)*8+(r===end?5:3)+1),k=MK[mon.length%3];mon.push({k,...a,a:rnd(0,TAU),w:0,c:1.5,run:0,wind:0,hit:0,out:0,hp:k==='spider'?1:2,sx:1})}
-  return{G,gw,gh,th,pit,bad,mon,fly:[]}}
+    if(r&&r!==end&&bad.length<Math.min(5,n*.4))bad.push({...mid(X+2,Y+2),a:rnd(0,TAU),w:0});
+    // holes that puff on and off: watch, then go
+    if(r&&Z.vent&&vent.length<4+D*.12)for(const [x,y] of[[2,3],[4,2],[3,5]].sort(()=>Math.random()-.5).slice(0,Z.vent))vent.push({...mid(X+x,Y+y),o:rnd(0,3)})}
+  const at0=(r,x,y)=>mid(r%C*8+x,(r/C|0)*8+y),e=at0(end,3,3);th.push({k:'chest',x:e.x+TL/2,y:e.y+TL/2});
+  const jobs=byFar.filter(r=>r&&r!==end);if(job===1)th.push({k:'key',...at0(jobs[0]||end,3,jobs[0]?3:5),l:1});if(job===2){const o=[...jobs.slice(0,3)];while(o.length<3)o.push(end);o.forEach((r,i)=>th.push({k:'star',...at0(r,i===1?4:3,r===end?6:3+i%2),l:1}))}
+  // who is about: at least one in every room but the first, more the deeper it gets
+  const mon=[],rooms=[...Array(C*Q).keys()].filter(r=>r),spots=[[3,4],[4,3],[3,2],[5,3],[3,6],[2,3],[4,5]],used={},add=(k,r)=>{const i=used[r]=(used[r]||0)+1,[x,y]=spots[(i-1+(r===end?4:0))%7];if(G[(r/C|0)*8+y][r%C*8+x]==='.')mon.push(foe(k,at0(r,x,y),D))},M=[...Z.foes].sort(()=>Math.random()-.5);
+  if(job===4){const p=at0(end,4,4);mon.push(foe(Z.boss,p,D,1))}
+  const total=job===4?rooms.length-1+(D/12|0):Math.min(job===3?14:20,Math.round(rooms.length*(1.15+Math.min(.95,D*.021))));let c=0;const rs=job===4?rooms.filter(r=>r!==end):rooms;for(let i=0;i<total&&rs.length;i++)add(M[c++%M.length],rs[i%rs.length]);
+  return{G,gw,gh,th:th.filter(o=>o.k!=='nug'||G[o.y/TL|0][o.x/TL|0]==='.'),pit,bad:bad.filter(b=>G[b.y/TL|0][b.x/TL|0]==='.'),mon,vent,fly:[],job,D,n}}
 const tiles=new Map();
-function tile(k,v,z){const id=[k,v,z,sc*dp].join();let c=tiles.get(id);if(c)return c;if(tiles.size>90)tiles.clear();c=document.createElement('canvas');c.width=c.height=Math.ceil(TL*sc*dp)+1;const G=c.getContext('2d'),Z=ZONE[z],s=sc*dp,b=(x,y,w,h,f)=>{G.fillStyle=f;G.fillRect(x,y,w,h)};G.scale(s,s);const wood=z===0;
-  if(BLK){const B4=(col,kd,y0=0)=>{for(let y=y0;y<TL;y+=32)for(let x=0;x<TL;x+=32)block(G,x+v*640,y,col,kd)};G.save();G.translate(-v*640,0);if(k==='f')B4(Z.floor,wood?'plank':'stone');else{B4(Z.top,'stone');if(k==='w')B4(Z.face,'brick',32)}G.restore()}
+function tile(k,v,z){const id=[k,v,z,sc*dp].join();let c=tiles.get(id);if(c)return c;if(tiles.size>90)tiles.clear();c=document.createElement('canvas');c.width=c.height=Math.ceil(TL*sc*dp)+1;const G=c.getContext('2d'),Z=ZONE[z],s=sc*dp,b=(x,y,w,h,f)=>{G.fillStyle=f;G.fillRect(x,y,w,h)};G.scale(s,s);const wood=Z.k==='wood',dirt=Z.k==='dirt';
+  if(BLK){const B4=(col,kd,y0=0)=>{for(let y=y0;y<TL;y+=32)for(let x=0;x<TL;x+=32)block(G,x+v*640,y,col,kd)};G.save();G.translate(-v*640,0);if(k==='f')B4(Z.floor,wood?'plank':dirt?'dirt':'stone');else{B4(Z.top,'stone');if(k==='w')B4(Z.face,'brick',32)}G.restore()}
   else if(k==='f'){if(wood)for(let i=0;i<4;i++){b(0,i*16,TL,16,tone(Z.floor,(spot(v,i)-.5)*.16));b(0,i*16+14.4,TL,1.6,'rgba(20,10,5,.4)');b((spot(v+3,i)*50|0)+4,i*16,1.6,15,'rgba(20,10,5,.35)');for(let j=0;j<3;j++)b(spot(v,i+j*9)*40,i*16+4+j*4,16,.9,'rgba(20,10,5,.16)')}else{b(0,0,TL,TL,tone(Z.floor,-.05));for(let i=0;i<9;i++){G.fillStyle=tone(Z.floor,(spot(v,i)-.45)*.22);G.beginPath();G.ellipse(spot(v,i+20)*TL,spot(v,i+40)*TL,14,10,i,0,TAU);G.fill()}}}
   else{b(0,0,TL,TL,Z.top);for(let i=0;i<7;i++)b(spot(v,i)*56,spot(v,i+9)*56,12,7,'rgba(255,255,255,.045)')}
   if(k==='w'){if(!BLK)for(let j=0;j<4;j++)for(let i=-1;i<3;i++){const x=i*24+(j%2)*12;G.fillStyle='rgba(15,10,8,.9)';G.fillRect(x,20+j*11,24,11);G.fillStyle=tone(Z.face,(spot(i+v*4,j)-.5)*.3);G.beginPath();G.roundRect(x+1,21+j*11,22,9,2);G.fill();b(x+3,22+j*11,16,1.6,'rgba(255,255,255,.18)')}b(0,BLK?28:17,TL,4,tone(Z.face,.35));const q=G.createLinearGradient(0,20,0,TL);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.45)');G.fillStyle=q;G.fillRect(0,20,TL,44)}
   tiles.set(id,c);return c}
 let dark=null;
-// The mine monsters: what they shout when they get you and when you bonk them, and how high they stand
-const MZ=1.3,MON={zombie:['Slobber!','Nap time!','#a8c878',31],skeleton:['Bonk!','Rattle!','#efece0',31],spider:['Tickle!','Eek! Bye!','#8a755e',14]};
-S.mine={init(){thumb=null;const n=sv.mine.lvl,M=digMine(n);m={...M,z:zoneOf(n),p:{x:2.4*TL,y:2.2*TL,a:Math.PI/2},home:{x:2.4*TL,y:2.2*TL},safe:{x:2.4*TL,y:2.2*TL},hp:3,inv:1,gold:0,sw:0,time:0,cx:0,cy:0,win:0,fall:0,wk:0};m.p.y=m.home.y;tell('Find the treasure chest!');if(S3&&M3)for(const f of[0])warm.push(['spr',['chest',f],1.2])},
+const keyPic=(x,y,z,a)=>{g.globalAlpha=a;at(x,y,z,()=>{P('M-4 -4 H22 V12 H15 V4 H10 V10 H3 V4 H-4Z','#ffd23b',4);E(-13,0,12,12,'#ffd23b',4);E(-13,0,5,5,'#6b4a1c',2.5)});g.globalAlpha=1},keyHole=(x,y)=>{R(x-11,y-9,22,22,5,'#c9ced2',3.5);E(x,y-1,4,4,'#22262a');R(x-1.8,y,3.6,8,1,'#22262a')};
+// Small things on the floor that make each cave its own
+function DECO(z,x,y,v){const c=v>.5?1:-1;if(z===0){R(x-9,y-3,18,4,1,'#6b5844');R(x-2,y-8,5,11,1,'#75624c')}else if(z===1){P(`M${x-10} ${y+6} l4 -15 l5 15Z M${x+1} ${y+7} l4 -10 l5 10Z`,v>.5?'#58c8d8':'#6fdca0',2)}else if(z===2||z===8){for(const [a,b,k] of[[-9,3,1],[4,6,.8],[13,1,.6]]){R(x+a-2,y+b-8*k,4,9*k,1,'#d9d2b4',1.5);E(x+a,y+b-9*k,8*k,5*k,z===2?'#a8c83a':'#b8743a',2)}}else if(z===3){for(let i=0;i<4;i++)E(x-14+i*9,y+sin(i*3)*5,5,3.5,i%2?'#75522f':'#a37a50')}else if(z===4){P(`M${x-18} ${y+4} L${x-3} ${y-5} L${x+4} ${y+3} L${x+18} ${y-6}`,'',2.5,'rgba(255,255,255,.75)');E(x+c*12,y+9,6,2.5,'rgba(255,255,255,.6)')}else if(z===5){P(`M${x-18} ${y} L${x-6} ${y+6} L${x+3} ${y-4} L${x+17} ${y+3}`,'',5,'#c8401a');P(`M${x-18} ${y} L${x-6} ${y+6} L${x+3} ${y-4} L${x+17} ${y+3}`,'',2,'#ffb02e')}else if(z===6){for(const a of[.5,-.5])at(x,y,.7,()=>{R(-15,-2.5,30,5,2,'#e6e0cc',2);for(const q of[-15,15])for(const w of[-3,3])E(q,w,4,4,'#e6e0cc',1.5)},a)}else if(z===7){R(x-16,y-2,34,7,1,'#f4f1e6',2);E(x-c*16,y+1,8,8,'#fbf9f0',2.5);E(x-c*16,y+1,3,3,'#a8865a')}else star(x,y,v*7+4,v>.5?'#8fe4ff':'#ffe9a0')}
+// The bad guys: what they shout, colour, how high they stand (hi), bonks they take (hp), speed (sp), how far they see.
+// atk: 'dash' runs at you after a warning, 'throw' throws shot. fly: goes over slime and rocks. All silly, none scary.
+const MZ=1.3,MON={zombie:{s:'Slobber!',o:'Nap time!',c:'#a8c878',hp:2,sp:66,see:230,atk:'dash',far:150,cd:3.2,dv:235,dl:.42,from:5},skeleton:{s:'Bonk!',o:'Rattle!',c:'#efece0',hp:2,sp:50,see:310,atk:'throw',shot:'bone',keep:125,cd:2.3},spider:{s:'Tickle!',o:'Eek! Bye!',c:'#8a755e',hi:14,hp:1,sp:170,see:240,atk:'dash',far:170,cd:3,dv:300,dl:.5,from:99},
+  blob:{s:'Splat!',o:'Splosh!',c:'#8fe04a',hp:2,sp:150,see:260},bat:{s:'Flap!',o:'Squeak!',c:'#a5866c',hi:52,hp:1,sp:92,see:300,fly:1,atk:'dash',far:190,cd:2.4,dv:290,dl:.6,from:0},mole:{s:'Boo!',o:'Dizzy digger!',c:'#a18b7e',hp:2,sp:98,see:290},
+  mummy:{s:'Wrapped up!',o:'All rolled out!',c:'#f3efe2',hp:4,sp:38,see:320,atk:'throw',shot:'roll',keep:90,cd:2.1},ghost:{s:'Boo!',o:'Poof!',c:'#eaf2fb',hi:44,hp:2,sp:58,see:420,fly:2},goblin:{s:'Mine now!',o:'My bag!',c:'#d08a4c',hp:2,sp:128,see:300},
+  golem:{s:'Crunch!',o:'Crumble!',c:'#9a9d98',hp:5,sp:46,see:135,atk:'dash',far:230,cd:2.6,dv:330,dl:.75,from:0},chili:{s:'Hot hot hot!',o:'Cool down!',c:'#ff8a50',hp:2,sp:62,see:310,atk:'throw',shot:'fire',keep:140,cd:2.4,n:3},snowie:{s:'Brrr!',o:'Melted!',c:'#eef3f8',hp:3,sp:50,see:320,atk:'throw',shot:'snow',keep:110,cd:1.9}},
+  SHOT={bone:[155,2.4,'#efece0'],roll:[125,3,'#ffffff'],snow:[205,2,'#dff0fb'],fire:[140,1.7,'#ff9a2e']};
+// One bad guy. D is how deep the level is: deeper means tougher and quicker
+function foe(k,p,D,boss){const M=MON[k],hp=boss?6+Math.round(D*.34):M.hp+(D/18|0);return{k,x:p.x,y:p.y,hx:p.x,hy:p.y,a:rnd(0,TAU),w:0,c:1.2+rnd(0,1),run:0,wind:0,hit:0,out:0,hp,max:hp,sx:1,boss,z:boss?2.1:1,sv:(1+Math.min(.5,D*.01))*(boss?1.05:1),un:k==='mole'?1:0,zz:k==='golem'&&!boss?1:0,ph:rnd(0,9),dash:0}}
+S.mine={init(){thumb=null;const n=lvlAt(),M=digMine(n);m={...M,z:zoneOf(n),p:{x:2.4*TL,y:2.2*TL,a:Math.PI/2,vx:0,vy:0},home:{x:2.4*TL,y:2.2*TL},safe:{x:2.4*TL,y:2.2*TL},hp:lifes(),inv:1.5,gold:0,sw:0,time:0,cx:0,cy:0,win:0,fall:0,wk:0,got:0,hurts:0,falls:0,told:0};tell(JOBS[m.job][0]);if(S3&&M3){warm.push(['spr',['chest',0],1.2]);const k=new Set(m.mon.map(b=>b.k));for(const n of k)for(let f=0;f<5;f++)warm.push(['spr',[FOES[n]?'f-'+n:n,f],MZ])}},
   tap(p){if(!m.win)stickTap(p)},at(x,y){const r=m.G[Math.floor(y/TL)];return r?r[Math.floor(x/TL)]||'#':'#'},
   hit(x,y){for(const a of[-15,15])for(const b of[-9,11])if(/[#o]/.test(this.at(x+a,y+b)))return 1;return 0},
-  hurt(s,c){if(m.inv>0)return;m.hp--;m.inv=1.8;snd.ouch();shake=calm?0:.2;const q=this.scr(m.p);puff(q.x,q.y,16,c,150,9);word(q.x,q.y-50,s,'#d9ff5c');if(m.hp<=0){m.fall=1.1;tell('Too stinky! Back to the start!')}},
+  // is the chest open yet, and what should he look for
+  open(){return m.job===0||(m.job===1?m.got>0:m.job===2?m.got>2:m.job===3?!m.mon.length||m.idle>60:!m.mon.some(b=>b.boss))},
+  aim(){const p=m.p,by=l=>l.sort((a,b)=>dist(a,p)-dist(b,p))[0];return this.open()?m.th.find(o=>o.k==='chest'):m.job===1?m.th.find(o=>o.k==='key'):m.job===2?by(m.th.filter(o=>o.k==='star')):m.job===3?by([...m.mon]):m.mon.find(b=>b.boss)},
+  hurt(s,c){if(m.inv>0||m.win)return;m.hp--;m.hurts++;m.inv=1.6;snd.ouch();shake=calm?0:.2;const p=m.p,q=this.scr(p);puff(q.x,q.y,16,c,150,9);word(q.x,q.y-50,s,'#d9ff5c');if(m.hp<=0){m.fall=1.1;m.falls++;tell('Too stinky! Back to the start!');
+    // some of the gold falls out where he was, to go and fetch
+    const n=Math.min(10,m.gold);m.gold-=n;sv.coins=Math.max(0,sv.coins-n);for(let i=0;i<n;i++){const a=rnd(0,TAU);m.th.push({k:'nug',x:m.safe.x,y:m.safe.y,vx:cos(a)*80,vy:sin(a)*60,l:.4})}}},
   scr:p=>({x:p.x-m.cx,y:p.y-m.cy}),
   smash(o){m.sw=.34;o.hp-=o.k==='crate'?1:1+sv.mine.pick*.5;o.sh=.2;const q=this.scr(o);beep(rnd(260,340),.07,'square',140,.09);beep(1500,.04,'triangle',900,.05);puff(q.x,q.y-10,5,o.k==='crate'?'#b98248':o.k==='rock2'?'#9a9d98':o.k==='rock1'?'#58e08a':'#6fc0ff',120,6);if(o.hp>0)return;
     o.x=-9999;m.G[o.gy][o.gx]='.';const c={x:(o.gx+.5)*TL,y:(o.gy+.5)*TL},fly=(k,n)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU);m.th.push({k,x:c.x,y:c.y,vx:cos(a)*110,vy:sin(a)*90,l:.4})}};snd.pop();puff(q.x,q.y,12,'#ffe14d',170,7);
-    if(o.k==='rock2')fly('nug',4);else if(o.k!=='crate')fly('gem'+(o.k==='rock1'?0:1),2);else{const r=Math.random();if(m.hp<3&&r<.5){m.hp++;word(q.x,q.y-40,'+1 heart!','#ff8fa3')}else if(r<.75)fly('nug',5);else if(r<.92)fly('gem2',1);else{puff(q.x,q.y,40,'#a8dc3a',190,20);beep(95,.8,'sawtooth',35,.12);word(q.x,q.y-40,'Pffft! Stinky!','#d9ff5c')}}},
-  // A bonked monster hops back. When it has had enough it goes dizzy, pops and drops gold
-  bonk(b){const M=MON[b.k],q=this.scr(b),p=m.p,a=Math.atan2(b.y-p.y,b.x-p.x);m.sw=.34;b.hp-=1+(sv.mine.pick>1?1:0);b.hit=.45;b.wind=0;b.c=Math.max(b.c,1.2);b.a=a;beep(520,.09,'triangle',180,.12);puff(q.x,q.y-20,7,M[2],140,6);if(b.hp<=0){b.out=.7;beep(700,.5,'triangle',160,.08);word(q.x,q.y-60,M[1],'#d9ff5c')}},
-  step(b,v){const X=b.x+cos(b.a)*v,Y=b.y+sin(b.a)*v,e=v<0?-20:20;if(this.at(X+cos(b.a)*e,Y+sin(b.a)*e)==='.'&&this.at(X,Y)==='.'){b.x=X;b.y=Y;return 1}return 0},
+    if(o.k==='rock2')fly('nug',4);else if(o.k!=='crate')fly('gem'+(o.k==='rock1'?0:1),2);else{const r=Math.random();if(m.hp<lifes()&&r<.45){m.hp++;word(q.x,q.y-40,'+1 heart!','#ff8fa3')}else if(r<.7)fly('nug',5);else if(r<.85)fly('gem2',1);else if(m.D>7&&r<.93){m.mon.push(Object.assign(foe('bat',c,m.D),{extra:1,c:.7}));word(q.x,q.y-40,'Surprise!','#ffe14d')}else{puff(q.x,q.y,40,'#a8dc3a',190,20);beep(95,.8,'sawtooth',35,.12);word(q.x,q.y-40,'Pffft! Stinky!','#d9ff5c')}}},
+  // A bonked bad guy hops back. When it has had enough it goes dizzy, pops and drops gold
+  bonk(b){const M=MON[b.k],q=this.scr(b),p=m.p,a=Math.atan2(b.y-p.y,b.x-p.x),P2=sv.mine.pick;m.sw=.42;b.hp-=1+(P2>1?1:0)+(P2>3?1:0)+(P2>5?1:0);b.hit=b.boss?.16:.36;if(!b.boss){b.wind=0;b.dash=0;b.c=Math.max(b.c,.7)}b.a=a;b.zz=0;beep(520,.09,'triangle',180,.12);puff(q.x,q.y-20,7,M.c,140,6);if(b.hp<=0){b.out=b.boss?1.6:.7;b.wind=b.dash=0;beep(700,.5,'triangle',160,.08);word(q.x,q.y-60*b.z,M.o,'#d9ff5c');if(b.boss){snd.win();say('You beat the boss, '+KID+'!')}}},
+  step(b,v,a=b.a){const X=b.x+cos(a)*v,Y=b.y+sin(a)*v,e=(v<0?-20:20)*(b.boss?1.5:1),F=MON[b.k].fly,ok=(x,y)=>{const c=this.at(x,y);return F>1?x>40&&y>40&&x<m.gw*TL-40&&y<m.gh*TL-40:F?c!=='#':c==='.'};if(ok(X+cos(a)*e,Y+sin(a)*e)&&ok(X,Y)){b.x=X;b.y=Y;return 1}return 0},
   clear(a,b){const n=Math.ceil(dist(a,b)/20);for(let i=1;i<n;i++)if(/[#o]/.test(this.at(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n)))return 0;return 1},
-  monsters(dt){const p=m.p;for(const b of m.mon){const M=MON[b.k],d=dist(b,p);b.w-=dt;b.c-=dt;b.mv=0;
-      if(b.out){b.out-=dt;if(b.out<=0){b.gone=1;const q=this.scr(b);snd.pop();puff(q.x,q.y-20,14,'#ffe14d',170,7);for(let i=0;i<4;i++){const a=rnd(0,TAU);m.th.push({k:'nug',x:b.x,y:b.y,vx:cos(a)*90,vy:sin(a)*70,l:.35})}}continue}
-      if(b.hit>0){b.hit-=dt;if(b.hit>.25)this.step(b,190*dt);continue}
-      const see=m.inv<=0&&d<(b.k==='skeleton'?290:210)&&this.clear(b,p);if(see)b.a=Math.atan2(p.y-b.y,p.x-b.x);else if(b.w<0){b.w=rnd(1,2.8);b.a=rnd(0,TAU)}
-      let v=see?62:30;if(b.k==='spider'){b.run-=dt;if(b.run<-.8)b.run=see?.6:.45;v=b.run>0?see?165:95:0}
-      if(b.k==='skeleton'){if(b.wind>0){b.wind-=dt;v=0;if(b.wind<=0&&see){m.fly.push({x:b.x,y:b.y,a:b.a,l:2.4});b.c=2.6;beep(300,.2,'triangle',620,.05)}}else if(see){v=d<120?-46:d>200?46:0;if(b.c<0)b.wind=.65}}
-      if(Math.abs(cos(b.a))>.25)b.sx=cos(b.a)>0?-1:1;if(v){b.mv=1;if(!this.step(b,v*dt)&&!see){b.a+=2.2;b.w=.7}}
-      if(d<32&&m.inv<=0){this.hurt(M[0],M[2]);b.a+=Math.PI;b.hit=.45}}
+  shoot(b){const M=MON[b.k],k=M.shot,[v]=SHOT[k],n=b.boss?8:(M.n||1)+(m.D>24&&!M.n?2:0),w=b.boss?TAU/8:.34;for(let i=0;i<n;i++)m.fly.push({k,x:b.x,y:b.y,a:b.a+(i-(n-1)/2)*w,l:SHOT[k][1],v:v*Math.min(1.35,b.sv),s:M.s});beep(300,.2,'triangle',620,.05)},
+  drop(b){const q=this.scr(b),M=MON[b.k],n=b.boss?16:4+(b.has?b.has*2:0);snd.pop();puff(q.x,q.y-20,b.boss?40:14,'#ffe14d',b.boss?260:170,8);for(let i=0;i<n;i++){const a=rnd(0,TAU),r=b.boss?2:1;m.th.push({k:i===0&&m.hp<lifes()&&(b.boss||Math.random()<.22)?'life':b.boss&&i%4===0?'gem2':'nug',x:b.x,y:b.y,vx:cos(a)*90*r,vy:sin(a)*70*r,l:.35})}
+    if(b.k==='blob'&&!b.mini&&!b.boss)for(const s of[-1,1]){const c=foe('blob',{x:b.x+s*16,y:b.y},m.D);Object.assign(c,{mini:1,z:.62,hp:1,max:1,hit:.3,a:s>0?0:Math.PI});if(this.at(c.x,c.y)==='.')m.mon.push(c)}},
+  monsters(dt){const p=m.p;for(const b of[...m.mon]){const M=MON[b.k],d=dist(b,p),V=b.sv,safe=m.inv>0,reach=b.boss?56:b.mini?24:32;b.w-=dt;b.c-=dt;b.mv=0;b.ph+=dt;
+      if(b.out){b.out-=dt;if(b.out<=0){b.gone=1;this.drop(b)}continue}
+      if(b.hit>0){b.hit-=dt;if(b.hit>(b.boss?.1:.18))this.step(b,(b.boss?60:190)*dt);continue}
+      const toP=Math.atan2(p.y-b.y,p.x-b.x),see=!safe&&d<(b.boss?430:M.see)&&(M.fly||b.un||this.clear(b,p)),turnTo=(a,r)=>{let e=((a-b.a)%TAU+TAU*1.5)%TAU-Math.PI;b.a+=clamp(e,-r*dt,r*dt)};
+      let v=0;
+      if(b.zz){if(see){b.zz=0;b.c=.5;b.hit=.17;word(this.scr(b).x,this.scr(b).y-60,'Wakey wakey!','#ffe14d');beep(90,.4,'sawtooth',140,.1)}else continue}
+      if(b.dash>0){b.dash-=dt;b.mv=1;if(!this.step(b,M.dv*(b.boss?1.1:1)*Math.min(1.25,V)*dt)){b.dash=0;if(b.boss){shake=calm?0:.2;b.c=Math.max(b.c,1.6)}}}
+      else if(b.wind>0){b.wind-=dt;if(b.wind<=0){if(b.boss&&(b.k==='blob'||++b.turn%3===0)&&m.mon.length<7&&(b.help=(b.help||0)+1)<5){const k=b.k==='blob'?'blob':pick(ZONE[m.z].foes);for(const s of[-1,1]){const c=foe(k,{x:b.x+s*44,y:b.y+10},m.D);Object.assign(c,{mini:1,z:.62,hp:1,max:1,un:0,zz:0});if(this.at(c.x,c.y)==='.')m.mon.push(c)}word(this.scr(b).x,this.scr(b).y-110,'Help me!','#ffe14d');beep(200,.3,'square',500,.06)}
+          else if(M.atk==='throw')this.shoot(b);else b.dash=(M.dl||.5)*(b.boss?1.5:1)}}
+      else{const hunt=see||b.boss&&d<430;
+        if(hunt)turnTo(toP,b.boss?4:9);else if(b.w<0){b.w=rnd(1,2.8);b.a=rnd(0,TAU)}
+        v=hunt?M.sp:Math.min(34,M.sp);
+        if(b.k==='spider'&&!b.boss){b.run-=dt;if(b.run<-.7)b.run=hunt?.62:.45;v=b.run>0?hunt?M.sp:95:0}
+        if(b.k==='blob'){const h=b.ph%.95;v=h<.42?(hunt?M.sp:80)*(b.boss?.8:1):0;b.up=h<.42?sin(h/.42*Math.PI):0}
+        if(b.k==='bat')b.a+=sin(b.ph*5)*2.4*dt;
+        if(b.k==='ghost'){b.fade=b.ph%4.6>3.1?1:0;v=hunt?M.sp:26}
+        if(b.k==='mole'){b.tm=(b.tm||0)-dt;if(b.un){if(hunt&&d<62&&b.tm<0){b.un=0;b.tm=b.boss?2.6:2.1;b.pop=.3;beep(240,.15,'square',480,.07);const q=this.scr(b);puff(q.x,q.y,10,'#8a6442',130,7)}}else{v=0;if(b.pop>0)b.pop-=dt;if(b.tm<0){b.un=1;b.tm=1.3}}}
+        if(b.k==='goblin'&&!b.boss&&b.has){b.flee-=dt;b.a=toP+Math.PI+sin(b.ph*2)*.5;v=M.sp*.95;if(b.flee<0)b.has=0}
+        if(b.k==='goblin'&&b.boss)v=95;if(b.boss&&b.k!=='blob')v=Math.min(v,M.atk==='throw'?46:84);
+        if(M.atk==='throw'&&hunt&&!b.boss)v=d<M.keep?-46:d>M.keep+75?M.sp:0;
+        const can=b.boss?!b.un:M.atk&&m.D>=(M.from||0);if(hunt&&can&&b.c<0&&(b.boss||M.atk==='throw'||d<M.far)){b.wind=b.boss?.75:M.atk==='throw'?.6:.5;b.c=(b.boss?3.2:M.cd)/Math.min(1.4,V)+rnd(0,.6);b.turn=b.turn||0;b.a=toP;v=0;beep(620,.09,'square',900,.05)}
+        if(v){b.mv=1;let ok=this.step(b,v*V*dt);if(!ok&&hunt)for(const s of[.7,-.7,1.4,-1.4])if(ok=this.step(b,Math.abs(v)*V*dt,b.a+s))break;if(!ok&&!hunt){b.a+=2.2;b.w=.7}}}
+      if(Math.abs(cos(b.a))>.25)b.sx=cos(b.a)>0?-1:1;
+      if(d<reach&&!safe&&!b.un&&!b.fade&&!(b.pop>.12)){if(b.k==='goblin'&&!b.boss){if(!b.has){b.has=Math.min(6,m.gold);m.gold-=b.has;sv.coins=Math.max(0,sv.coins-b.has);b.flee=9;if(b.has){const q=this.scr(b);word(q.x,q.y-60,M.s,'#ffe14d');beep(800,.2,'square',300,.07);tell('Catch the thief!')}else{this.hurt('Tickle!',M.c);b.has=1}}}else{this.hurt(M.s,M.c);if(!b.boss){b.a+=Math.PI;b.hit=.36;b.dash=0}}}}
     m.mon=m.mon.filter(b=>!b.gone);
-    for(const o of m.fly){o.l-=dt;o.x+=cos(o.a)*140*dt;o.y+=sin(o.a)*140*dt;if(/[#o]/.test(this.at(o.x,o.y))){o.l=0;const q=this.scr(o);puff(q.x,q.y-20,5,'#efece0',90,4)}else if(m.inv<=0&&dist(o,p)<26){o.l=0;this.hurt(MON.skeleton[0],'#efece0')}}m.fly=m.fly.filter(o=>o.l>0)},
-  up(dt){const p=m.p;m.time+=dt;m.inv-=dt;m.sw-=dt;for(const o of m.th)if(o.sh>0)o.sh-=dt;if(m.win){m.win+=dt;return}
-    if(m.fall>0){m.fall-=dt;if(m.fall<=.5&&m.hp<=0){m.hp=3;p.x=m.home.x;p.y=m.home.y;m.inv=2.5}return}
-    const [x,y]=stick(),l=Math.hypot(x,y);p.mv=l>.1;if(p.mv){const v=(165+sv.mine.boot*24)*dt;p.a=Math.atan2(y,x);m.wk+=dt;
-      const go1=(dx,dy)=>{if(!this.hit(p.x+dx,p.y+dy)){p.x+=dx;p.y+=dy;return 1}};
+    for(const o of m.fly){o.l-=dt;o.x+=cos(o.a)*o.v*dt;o.y+=sin(o.a)*o.v*dt;const c=SHOT[o.k][2];if(/[#o]/.test(this.at(o.x,o.y))){o.l=0;const q=this.scr(o);puff(q.x,q.y-20,5,c,90,4)}else if(m.inv<=0&&dist(o,p)<26){o.l=0;this.hurt(o.s,c)}}m.fly=m.fly.filter(o=>o.l>0);
+    for(const o of m.vent){o.o=(o.o+dt)%3.2;if(o.o>2.2&&m.inv<=0&&dist(o,p)<34)this.hurt(m.z===5?'Hot hot hot!':'Pffft!',m.z===5?'#ff9a2e':'#a8dc3a')}},
+  up(dt){const p=m.p,I=ZONE[m.z].ice;m.time+=dt;m.inv-=dt;m.sw-=dt;for(const o of m.th)if(o.sh>0)o.sh-=dt;if(m.win){m.win+=dt;return}
+    if(m.fall>0){m.fall-=dt;if(m.fall<=.5&&m.hp<=0){m.hp=lifes();p.x=m.home.x;p.y=m.home.y;p.vx=p.vy=0;m.inv=2.5;m.fly=[];for(const b of m.mon){b.x=b.hx;b.y=b.hy;b.dash=b.wind=0}}return}
+    const [sx,sy]=stick(),l=Math.hypot(sx,sy),top_=165+sv.mine.boot*20;p.mv=l>.1;if(p.mv){p.a=Math.atan2(sy,sx);m.wk+=dt}
+    // on ice he takes a moment to get going and to stop
+    if(I){const k=Math.min(1,dt*(I<1?5:3.4));p.vx+=((p.mv?sx:0)-p.vx)*k;p.vy+=((p.mv?sy:0)-p.vy)*k}else{p.vx=p.mv?sx:0;p.vy=p.mv?sy:0}
+    const x=p.vx,y=p.vy,v=top_*dt;if(Math.hypot(x,y)>.03){const go1=(dx,dy)=>{if(!this.hit(p.x+dx,p.y+dy)){p.x+=dx;p.y+=dy;return 1}};
       // slide round corners instead of catching on them
       if(!go1(x*v,0)&&Math.abs(y)<.5*Math.abs(x))for(const s of[-1,1])if(!this.hit(p.x+x*v,p.y+s*22)&&go1(0,s*v*.6))break;
       if(!go1(0,y*v)&&Math.abs(x)<.5*Math.abs(y))for(const s of[-1,1])if(!this.hit(p.x+s*24,p.y+y*v)&&go1(s*v*.6,0))break}
-    // bonk a monster, or smash whatever is just in front
-    if(m.sw<=0){const f=m.mon.find(b=>{const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);return!b.out&&b.hit<=0&&d<62&&(dx*cos(p.a)+dy*sin(p.a))/(d||1)>.3});if(f)this.bonk(f)}if(m.sw<=0){let b=null,bd=66;for(const o of m.th)if(o.hp>0){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*cos(p.a)+dy*sin(p.a))/d>.45){b=o;bd=d}}if(b)this.smash(b)}
-    for(const o of m.th){if(o.vx||o.vy){const k=dt;if(!/[#]/.test(this.at(o.x+o.vx*k,o.y+o.vy*k))){o.x+=o.vx*k;o.y+=o.vy*k}o.l-=dt;if(o.l<=0){o.vx=o.vy=0;o.l=1}continue}
-      if(o.hp>0||o.x<-999)continue;const d=dist(o,p);if(o.k==='chest'){if(d<50){m.win=.01;const all=[...Array(9).keys()].filter(i=>!sv.mine.got.includes(i));m.prize=all.length?all[0]:-1;if(m.prize>=0)sv.mine.got.push(m.prize);sv.mine.lvl++;sv.coins+=10;m.gold+=10;fill('fun',.4);o.open=1;snd.win();thumb=null;const q=this.scr(o);for(let i=0;i<3;i++)puff(q.x,q.y-20,16,pick(['#ffe14d','#ffb01f','#fff']),220,8);say('You found the treasure, '+KID+'!');save()}continue}
-      if(d<70){const k=Math.min(1,dt*9);o.x+=(p.x-o.x)*k;o.y+=(p.y-o.y)*k}if(d<24){o.x=-9999;const v=o.k==='nug'?1:3;m.gold+=v;sv.coins+=v;snd.coin();const q=this.scr(p);word(q.x+rnd(-14,14),q.y-52,'+'+v,'#ffe14d')}}
-    m.th=m.th.filter(o=>o.x>-999);
+    // bonk a bad guy, or smash whatever is just in front
+    if(m.sw<=0){const f=m.mon.find(b=>{const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);return!b.out&&b.hit<=0&&!b.un&&!b.fade&&!b.zz&&!(b.pop>.12)&&d<(b.boss?92:60)&&(dx*cos(p.a)+dy*sin(p.a))/(d||1)>.4});if(f)this.bonk(f)}if(m.sw<=0){let b=null,bd=66;for(const o of m.th)if(o.hp>0){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*cos(p.a)+dy*sin(p.a))/d>.45){b=o;bd=d}}if(b)this.smash(b)}
+    for(const o of m.th){if(o.vx||o.vy){if(!/[#]/.test(this.at(o.x+o.vx*dt,o.y+o.vy*dt))){o.x+=o.vx*dt;o.y+=o.vy*dt}o.l-=dt;if(o.l<=0){o.vx=o.vy=0;o.l=1}continue}
+      if(o.hp>0||o.x<-999)continue;const d=dist(o,p);if(o.k==='chest'){m.near=d<96&&!this.open();if(d<50){if(this.open()){this.finish(o);continue}if(m.told<=0){m.told=2.5;const q=this.scr(o);word(q.x,q.y-60,JOBS[m.job][1]+'!','#ffe14d');beep(160,.2,'square',110,.07)}}continue}
+      if(o.k==='key'||o.k==='star'){if(d<40){o.x=-9999;m.got++;snd.win();const q=this.scr(p);word(q.x,q.y-60,o.k==='key'?'Got the key!':m.got+' of 3!','#ffe14d');puff(q.x,q.y-20,16,'#ffe14d',170,7);if(this.open())tell('Now find the chest!')}continue}
+      if(d<70){const k=Math.min(1,dt*9);o.x+=(p.x-o.x)*k;o.y+=(p.y-o.y)*k}if(d<24){o.x=-9999;if(o.k==='life'){if(m.hp<lifes())m.hp++;snd.win();const q=this.scr(p);word(q.x,q.y-52,'+1 heart!','#ff8fa3');continue}const v=o.k==='nug'?1:3;m.gold+=v;sv.coins+=v;snd.coin();const q=this.scr(p);word(q.x+rnd(-14,14),q.y-52,'+'+v,'#ffe14d')}}
+    m.told-=dt;m.th=m.th.filter(o=>o.x>-999);if(m.win)return;
     // slime: a splat and a hop back to the last dry spot
-    let wet=0;for(const s of m.pit)if(p.x>s.x+12&&p.x<s.x+s.w-12&&p.y>s.y+6&&p.y<s.y+s.h-14)wet=1;if(wet){if(m.inv<=0)this.hurt(pick(['Splat!','Eww!','Slimy!']),ZONE[m.z].goo);p.x=m.safe.x;p.y=m.safe.y}else if(this.at(p.x,p.y)!=='s')m.safe={x:p.x,y:p.y};
-    this.monsters(dt);
-    for(const b of m.bad){const d=dist(b,p);b.w-=dt;if(d<170&&m.inv<=0)b.a=Math.atan2(p.y-b.y,p.x-b.x);else if(b.w<0){b.w=rnd(1,2.6);b.a=rnd(0,TAU)}const v=(d<170?62:38)*dt,X=b.x+cos(b.a)*v,Y=b.y+sin(b.a)*v;if(/[.]/.test(this.at(X+cos(b.a)*20,Y+sin(b.a)*20))&&this.at(X,Y)==='.'){b.x=X;b.y=Y}else if(b.w<2){b.a+=2.2;b.w=.6}
+    let wet=0;for(const s of m.pit)if(p.x>s.x+12&&p.x<s.x+s.w-12&&p.y>s.y+6&&p.y<s.y+s.h-14)wet=1;if(wet){if(m.inv<=0)this.hurt(pick(['Splat!','Eww!','Slimy!']),ZONE[m.z].goo);p.x=m.safe.x;p.y=m.safe.y;p.vx=p.vy=0}else if(this.at(p.x,p.y)!=='s')m.safe={x:p.x,y:p.y};
+    const n0=m.mon.length;m.idle=(m.idle||0)+dt;this.monsters(dt);if(m.mon.length<n0)m.idle=0;if(m.job===3&&n0&&m.idle>60&&!m.freed){m.freed=1;tell('Good job! Find the chest!')}if(n0&&!m.mon.length&&m.job===3)tell('All bonked! Find the chest!');if(m.job===4&&!m.freed&&this.open()){m.freed=1;tell('Boss beaten! Get the treasure!')}
+    for(const b of m.bad){const d=dist(b,p);b.w-=dt;if(d<170&&m.inv<=0)b.a=Math.atan2(p.y-b.y,p.x-b.x);else if(b.w<0){b.w=rnd(1,2.6);b.a=rnd(0,TAU)}const v=(d<170?62+m.D*.8:38)*dt,X=b.x+cos(b.a)*v,Y=b.y+sin(b.a)*v;if(/[.]/.test(this.at(X+cos(b.a)*20,Y+sin(b.a)*20))&&this.at(X,Y)==='.'){b.x=X;b.y=Y}else if(b.w<2){b.a+=2.2;b.w=.6}
       if(d<34&&m.inv<=0){b.x=-9999;beep(110,.6,'sawtooth',35,.14);const q=this.scr(p);puff(q.x,q.y,34,'#a8dc3a',200,18);this.hurt('Stink bomb!','#a8dc3a')}}m.bad=m.bad.filter(b=>b.x>-999)},
+  // The chest: always some gold, and up to 3 stars. One for finishing, one for never running out of hearts, one for hardly being hit
+  finish(o){const M=sv.mine;m.win=.01;m.stars=1+(m.falls?0:1)+(m.hurts<2?1:0);M.st=M.st||{};M.st[m.n]=Math.max(M.st[m.n]||0,m.stars);const all=[...Array(9).keys()].filter(i=>!M.got.includes(i)),first=m.n===M.lvl;m.prize=all.length&&(first||m.n%5===0)?all[0]:-1;if(m.prize>=0)M.got.push(m.prize);if(first)M.lvl++;M.at=m.n+1;const c=(m.job===4?25:10)+Math.min(15,m.D>>1);sv.coins+=c;m.gold+=c;fill('fun',.4);o.open=1;snd.win();thumb=null;const q=this.scr(o);for(let i=0;i<3;i++)puff(q.x,q.y-20,16,pick(['#ffe14d','#ffb01f','#fff']),220,8);say(m.n===LEVELS?'You finished every cave, '+KID+'! You are the mine champion!':'You found the treasure, '+KID+'!');save()},
   draw(){warmUp();const p=m.p,Z=ZONE[m.z],ww=m.gw*TL,wh=m.gh*TL;const fit=(a,V,L)=>L<V?(L-V)/2:clamp(a-V/2,-40,L-V+40);m.cx=fit(p.x,W,ww);m.cy=fit(p.y,H-60,wh+60);g.fillStyle=Z.top;g.fillRect(0,0,W,H);
     const x0=Math.max(0,Math.floor(m.cx/TL)),x1=Math.min(m.gw-1,Math.floor((m.cx+W)/TL)),y0=Math.max(0,Math.floor(m.cy/TL)),y1=Math.min(m.gh-1,Math.floor((m.cy+H)/TL));g.save();g.translate(-m.cx,-m.cy);
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=m.G[y][x],w=c==='#',f=w&&y+1<m.gh&&m.G[y+1][x]!=='#';g.drawImage(tile(w?f?'w':'t':'f',(x*7+y*13)%4,m.z),x*TL,y*TL,TL+.6,TL+.6);if(!w&&y&&m.G[y-1][x]==='#'){g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x*TL,y*TL,TL+.6,10)}}
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(m.G[y][x]==='.'&&spot(x*3,y*7)>.86)DECO(m.z,x*TL+32,y*TL+34,spot(y,x));
+    for(const o of m.vent){const on=o.o>2.2,wn=o.o>1.5&&!on,hot=m.z===5,c=hot?['255,120,30','255,210,90']:['140,200,40','200,240,120'];E(o.x,o.y+6,21,11,'#17130f',3.5);E(o.x,o.y+6,14,6,hot?'#c8401a':'#4e6a1c');if(wn)for(let i=0;i<3;i++){const k=(t*2.4+i/3)%1;g.globalAlpha=1-k;E(o.x-9+i*9,o.y-k*20,4,4,`rgb(${c[1]})`);g.globalAlpha=1}if(on)for(let i=0;i<9;i++){const k=(t*2.2+i/9)%1;g.globalAlpha=(1-k)*.85;E(o.x+sin(i*4+t*6)*(6+k*20),o.y+2-k*72,7+k*15,7+k*13,`rgb(${c[i%2]})`);g.globalAlpha=1}}
     // the way in: a ladder with daylight
     {const h=m.home;at(h.x,h.y-52,1,()=>{for(const x of[-14,14])R(x-3,-52,6,66,2,'#b98248',2);for(let i=0;i<5;i++)R(-14,-46+i*13,28,5,2,'#d29a5a',2)})}
     for(const s of m.pit){g.fillStyle='#2a1c10';g.fillRect(s.x+4,s.y+4,s.w-8,s.h-8);g.fillStyle=Z.goo;g.fillRect(s.x+11,s.y+13,s.w-22,s.h-24);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(s.x+11,s.y+13,s.w-22,5);
@@ -1052,21 +1124,31 @@ S.mine={init(){thumb=null;const n=sv.mine.lvl,M=digMine(n);m={...M,z:zoneOf(n),p
       for(let i=0;i<s.w/16-1;i++)for(const e of[0,1]){const h=5+spot(i,s.s+e)*13,x=s.x+8+i*16;P(e?`M${x} ${s.y+s.h-4} l7 ${-h} l8 ${h}Z`:`M${x} ${s.y+4} l7 ${h} l8 ${-h}Z`,tone(Z.floor,-.2))}}
     const all=[...m.th.map(o=>[o.y+(o.hp>0?14:0),o]),...m.bad.map(b=>[b.y,b,1]),...m.mon.map(b=>[b.y,b,3]),...m.fly.map(b=>[b.y,b,4]),[p.y,p,2]].sort((a,b)=>a[0]-b[0]);
     for(const [,o,k] of all){if(!k&&(o.x<m.cx-60||o.x>m.cx+W+60||o.y<m.cy-60||o.y>m.cy+H+70))continue;if(k===1){shadow(o.x,o.y+14,20,8);at(o.x,o.y-Math.abs(sin(t*6+o.w))*6,.95,()=>pic('bomb'))}
-      else if(k===3){const M=MON[o.k],z=MZ*(o.out?clamp(o.out/.35,.1,1):1),f=o.wind>0||o.hit>0||o.out?4:o.mv?(t*(o.k==='spider'?14:7)+o.c|0)&3:0;shadow(o.x,o.y+8,o.k==='spider'?32:22,9);at(o.x,o.y-M[3],z,()=>pic(o.k,f),o.out?sin(o.out*16)*.5:o.hit>0?sin(o.hit*30)*.15:0,o.sx);if(o.out)for(let i=0;i<3;i++)star(o.x+cos(t*6+i*2.1)*28,o.y-M[3]-40+sin(t*6+i*2.1)*8,8,'#ffe14d',2)}
-      else if(k===4){shadow(o.x,o.y+8,12,5);at(o.x,o.y-20,1,()=>{for(const x of[-12,12])for(const y of[-4,4])E(x,y,5,5,'#efece0',2.5);R(-12,-3.5,24,7,2,'#efece0',2.5);R(-12,-2,24,4,1,'#efece0')},t*9)}
+      else if(k===3){const M=MON[o.k],mz=o.z*(o.out?clamp(o.out/(o.boss?.8:.35),.1,1):1),z=MZ*mz,hi=(M.hi||31)*mz,sp0=o.k==='spider',f=o.wind>0||o.hit>0||o.out?4:M.fly===1?(t*13+o.ph|0)&3:o.mv?(t*(sp0?14:7)+o.ph|0)&3:0,lift=(o.up||0)*(o.boss?34:20)+(M.fly?sin(t*4+o.ph)*5:0);
+        if(o.un){for(let i=0;i<3;i++)E(o.x+(i-1)*17*o.z,o.y+4-(i===1?6:0),15*o.z,11*o.z,i===1?'#8a6442':'#75522f',3);for(let i=0;i<3;i++){const k=(t*2+i/3)%1;g.globalAlpha=1-k;R(o.x-14+i*13,o.y-10-k*20,6,6,1,'#9a7048');g.globalAlpha=1}continue}
+        if(o.zz){shadow(o.x,o.y+8,24,9);at(o.x,o.y+12,1.05,()=>pic('rock2'));if((t*1.2%1)<.7)T('z',o.x+22,o.y-50-(t*12%12),18,'#fff','center',4);continue}
+        shadow(o.x,o.y+8,(sp0?32:22)*o.z,9*o.z);if(o.fade)g.globalAlpha=.28;const dx=o.wind>0?sin(t*60)*2.5:0;at(o.x+dx,o.y-hi-lift+(o.pop>0?o.pop*70:0),z,()=>foePic(o.k,f),o.out?sin(o.out*16)*.5:o.hit>0?sin(o.hit*30)*.15:o.dash>0?-.2*o.sx*-1:0,o.sx);g.globalAlpha=1;const hy=o.y-hi-lift-42*z;
+        if(o.boss)at(o.x,hy-6-(o.k==='blob'?-26:0),1.15,()=>P('M-24 10 L-28 -16 L-13 -4 L0 -22 L13 -4 L28 -16 L24 10Z','#ffd23b',4));
+        if(o.wind>0)T('!',o.x+(o.boss?46:24),hy+8,o.boss?44:30,'#ff5a3a','center',8);if(o.has)at(o.x-o.sx*18,hy+26,.7,()=>pic('nug'));
+        if(!o.boss&&o.hp<o.max&&!o.out){R(o.x-19,hy+2,38,8,3,'#2a2420',2);R(o.x-17,hy+4,34*Math.max(0,o.hp/o.max),4,2,'#7ddc2a')}
+        if(o.out)for(let i=0;i<3;i++)star(o.x+cos(t*6+i*2.1)*28*o.z,o.y-hi-40*o.z+sin(t*6+i*2.1)*8,8*o.z,'#ffe14d',2)}
+      else if(k===4){shadow(o.x,o.y+8,12,5);at(o.x,o.y-20,1,()=>{if(o.k==='bone'){for(const x of[-12,12])for(const y of[-4,4])E(x,y,5,5,'#efece0',2.5);R(-12,-3.5,24,7,2,'#efece0',2.5);R(-12,-2,24,4,1,'#efece0')}else if(o.k==='roll'){R(-11,-11,22,22,5,'#fff',3);E(0,0,5,5,'#a8865a',2);P('M11 -8 L25 -13 L22 -3 L11 0','#fff',2.5)}else if(o.k==='snow'){E(0,0,11,11,'#eef6fc',3);E(-3,-3,4,4,'#fff')}else{E(0,0,12+sin(t*30)*1.5,12,'#ff7a1e',3);E(0,1,7,7,'#ffd23b')}},t*9)}
       else if(k===2){if(m.inv>0&&!m.win&&(t*9|0)%2)continue;if(m.fall>0&&m.hp<=0&&m.fall<.9){at(o.x,o.y-20,.5*Math.max(0,(m.fall-.5)/.4),()=>skunk(0,0,1,{dizzy:1,wear:helm()}));continue}shadow(o.x,o.y+4,24,9);const yaw=Math.atan2(cos(o.a),sin(o.a)),hop=o.mv?Math.abs(sin(t*11))*4:0;
         if(m.sw>0){const s=m.sw/.34;at(o.x+cos(o.a)*26,o.y-24+sin(o.a)*16,.75,()=>pic('pick'),(cos(o.a)<0?-1:1)*(1.3-s*2))}stand3(o.x,o.y-28-hop,.56,yaw,{up:!!m.win,happy:1},helm())}
-      else{const s=o.sh>0?sin(o.sh*90)*3:0,big=o.hp>0;if(o.k==='chest'){shadow(o.x,o.y+12,34,12);at(o.x,o.y-8,1.05+(calm?0:sin(t*3)*.03),()=>pic('chest'))}else if(big)at(o.x+s,o.y+12,o.k==='crate'?.95:.92,()=>pic(o.k));else{shadow(o.x,o.y+7,11,5);at(o.x,o.y-3-(o.vx?sin(o.l*8)*14:Math.abs(sin(t*3+o.x))*3),.62,()=>pic(o.k))}}}
+      else{const s=o.sh>0?sin(o.sh*90)*3:0,big=o.hp>0;if(o.k==='chest'){shadow(o.x,o.y+12,34,12);at(o.x,o.y-8,1.05+(calm?0:sin(t*3)*.03),()=>pic('chest'));if(!this.open()&&!m.win){for(const a of[.5,-.5])at(o.x,o.y-8,1,()=>{R(-36,-4,72,8,2,'#8b9298',3)},a);keyHole(o.x,o.y-6)}}else if(o.k==='key'){glowAt(o.x,o.y-14,50,'255,225,90',.5);shadow(o.x,o.y+8,16,6);keyPic(o.x,o.y-16-Math.abs(sin(t*3))*6,1,1)}else if(o.k==='life'){shadow(o.x,o.y+8,12,5);at(o.x,o.y-14-Math.abs(sin(t*4))*5,1,()=>P('M0 13 C-26 -5 -12 -21 0 -8 C12 -21 26 -5 0 13Z','#e8323f',4))}else if(o.k==='star'){glowAt(o.x,o.y-14,50,'255,225,90',.5);shadow(o.x,o.y+8,16,6);star(o.x,o.y-18-Math.abs(sin(t*3+o.x))*6,17,'#ffe14d',4)}else if(big)at(o.x+s,o.y+12,o.k==='crate'?.95:.92,()=>pic(o.k));else{shadow(o.x,o.y+7,11,5);at(o.x,o.y-3-(o.vx?sin(o.l*8)*14:Math.abs(sin(t*3+o.x))*3),.62,()=>pic(o.k))}}}
     g.restore();this.light();
-    if(!m.win){for(let i=0;i<3;i++)at(30+i*34,74,1,()=>P('M0 13 C-26 -5 -12 -21 0 -8 C12 -21 26 -5 0 13Z',i<m.hp?'#e8323f':'#8b8f91',4));at(W-74,72,.8,()=>pic('nug'));T(m.gold,W-54,73,28,'#ffe14d','left',8);
-      const c=m.th.find(o=>o.k==='chest');if(c&&m.time>30){const q=this.scr(c),a=Math.atan2(q.y-H/2,q.x-W/2);if(q.x<20||q.x>W-20||q.y<100||q.y>H-60)at(W/2+cos(a)*Math.min(W/2-34,150),H/2+sin(a)*Math.min(H/2-120,190),1+(calm?0:sin(t*5)*.1),()=>P('M-14 -14 L18 0 L-14 14 L-6 0Z','#ffe14d',4),a)}drawStick();top('camp');if(m.time<5)tellBar(H-176)}
-    else if(m.win>1.1){const i=m.prize,n=i>=0?'Golden '+GOLDEN[i].toLowerCase()+'!':'Treasure!';endCard('You found it!',n,m.gold,['Next level',()=>go('mine')],'camp',(x,y)=>{star(x,y,62+(calm?0:sin(t*3)*5),'#fff3a0');i>=0?prize(i,x,y,104):at(x,y,1.7,()=>pic('chest'))})}
+    if(!m.win){const L=lifes();for(let i=0;i<L;i++)at(28+i*31,72,.92,()=>P('M0 13 C-26 -5 -12 -21 0 -8 C12 -21 26 -5 0 13Z',i<m.hp?'#e8323f':'#8b8f91',4));at(W-74,72,.8,()=>pic('nug'));T(m.gold,W-54,73,28,'#ffe14d','left',8);
+      // the job: what to find, and how many are left
+      if(m.job&&m.job<4){const y=104,x=26,ok=this.open();if(m.job===1)keyPic(x,y,.62,ok?1:.45);if(m.job===2)for(let i=0;i<3;i++)star(x+i*28,y,12,i<m.got?'#ffe14d':'#4a4038',3);if(m.job===3){at(x,y+4,.5,()=>foePic(ZONE[m.z].foes[0]));T('x '+m.mon.length,x+20,y+1,24,'#fff','left',7)}}
+      const b=m.job===4&&m.mon.find(b=>b.boss);if(b&&(dist(b,m.p)<480||b.hp<b.max)){T(ZONE[m.z].bn,W/2,98,22,'#ffe14d','center',7);bar(W/2-100,112,200,Math.max(0,b.hp/b.max),'#ff4b5c')}
+      const c=m.time>(m.job?12:25)&&this.aim();if(c){const q=this.scr(c),a=Math.atan2(q.y-H/2,q.x-W/2);if(q.x<20||q.x>W-20||q.y<100||q.y>H-60)at(W/2+cos(a)*Math.min(W/2-34,150),H/2+sin(a)*Math.min(H/2-140,190),1+(calm?0:sin(t*5)*.1),()=>P('M-14 -14 L18 0 L-14 14 L-6 0Z','#ffe14d',4),a)}drawStick();top('camp');T('Level '+m.n,W/2-(W<460?18:0),30,22,'#fff','center',7);if(m.time<5||m.told>0||m.tl!==msg&&(m.tl=msg,m.tt=m.time)||m.time-(m.tt||-9)<3.5)tellBar(H-176)}
+    else if(m.win>1.1){const i=m.prize,n=i>=0?'Golden '+GOLDEN[i].toLowerCase()+'!':m.job===4?ZONE[m.z].bn+' beaten!':'Treasure!';endCard(m.job===4?'Boss beaten!':'You found it!',n,m.gold,['Next level',()=>go('mine')],'camp',(x,y)=>{i>=0?prize(i,x,y+18,84):at(x,y+16,1.4,()=>pic('chest'));for(let j=0;j<3;j++)star(x+(j-1)*52,y-48-(j===1?8:0),21*clamp((m.win-1.2-j*.3)*5,.55,1),j<m.stars&&m.win>1.2+j*.3?'#ffe14d':'#6b5a48',4)})}
     else top('camp')},
   // Darkness with a soft circle round him and a lamp beam ahead. Drawn small, then stretched.
   light(){const k=BLK?4:5,w=Math.ceil(W/k),h=Math.ceil(H/k);dark=dark||document.createElement('canvas');if(dark.width!==w||dark.height!==h){dark.width=w;dark.height=h}const G=dark.getContext('2d'),q=this.scr(m.p),x=q.x/k,y=(q.y-26)/k,L=sv.mine.lamp,hole=(x,y,r,a)=>{const c=G.createRadialGradient(x,y,r*.15,x,y,r);c.addColorStop(0,`rgba(0,0,0,${a})`);c.addColorStop(.6,`rgba(0,0,0,${a*.8})`);c.addColorStop(1,'rgba(0,0,0,0)');G.fillStyle=c;G.fillRect(x-r,y-r,r*2,r*2)};
-    G.globalCompositeOperation='source-over';G.clearRect(0,0,w,h);G.fillStyle=['rgba(9,22,13,.74)','rgba(8,18,30,.74)','rgba(12,24,6,.74)'][m.z];G.fillRect(0,0,w,h);G.globalCompositeOperation='destination-out';hole(x,y,(135+L*18)/k,1);
-    for(const s of m.pit){const c=this.scr({x:s.x+s.w/2,y:s.y+s.h/2});if(c.x>-150&&c.x<W+150&&c.y>-150&&c.y<H+150)hole(c.x/k,c.y/k,s.w*.8/k,.6)}for(const o of m.th)if(o.k==='chest'||/gem|rock[01]/.test(o.k)){const c=this.scr(o);if(c.x>-50&&c.x<W+50&&c.y>-50&&c.y<H+50)hole(c.x/k,(c.y-10)/k,(o.k==='chest'?90:46)/k,.55)}
-    for(const o of m.mon){const c=this.scr(o);if(c.x>-60&&c.x<W+60&&c.y>-60&&c.y<H+90)hole(c.x/k,(c.y-20)/k,78/k,.6)}
+    G.globalCompositeOperation='source-over';G.clearRect(0,0,w,h);G.fillStyle=`rgba(${ZONE[m.z].dk},.76)`;G.fillRect(0,0,w,h);G.globalCompositeOperation='destination-out';hole(x,y,(135+L*18)/k,1);
+    for(const s of m.pit){const c=this.scr({x:s.x+s.w/2,y:s.y+s.h/2});if(c.x>-150&&c.x<W+150&&c.y>-150&&c.y<H+150)hole(c.x/k,c.y/k,s.w*.8/k,.6)}for(const o of m.th)if(/chest|key|star|gem|rock[01]/.test(o.k)){const c=this.scr(o);if(c.x>-50&&c.x<W+50&&c.y>-50&&c.y<H+50)hole(c.x/k,(c.y-10)/k,(/chest|key|star/.test(o.k)?90:46)/k,.55)}
+    for(const o of m.mon){const c=this.scr(o);if(c.x>-60&&c.x<W+60&&c.y>-60&&c.y<H+90)hole(c.x/k,(c.y-20)/k,(o.boss?170:o.un||o.zz?40:78)/k,.6)}for(const o of m.vent)if(o.o>1.5){const c=this.scr(o);if(c.x>-60&&c.x<W+60&&c.y>-60&&c.y<H+90)hole(c.x/k,(c.y-20)/k,70/k,.6)}for(const o of m.fly){const c=this.scr(o);hole(c.x/k,(c.y-20)/k,44/k,.7)}
     const r=(290+L*55)/k,a=m.p.a,beam=(G,x,y,r,c0,c1,wd)=>{const c=G.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,c0);c.addColorStop(.55,c0);c.addColorStop(1,c1);G.fillStyle=c;G.beginPath();G.moveTo(x,y);G.arc(x,y,r,a-wd,a+wd);G.fill()};for(const d of[.5,.42,.34])beam(G,x,y,r,'rgba(0,0,0,.5)','rgba(0,0,0,0)',d);
     g.save();g.imageSmoothingEnabled=!BLK;g.drawImage(dark,0,0,w*k,h*k);g.globalCompositeOperation='overlay';for(const d of[.44,.34])beam(g,q.x,q.y-26,r*k,'rgba(255,214,70,.42)','rgba(255,214,70,0)',d);g.restore()}};
 
@@ -1221,7 +1303,8 @@ function homeVisit(...r){visit(...r);from='home'}
 const gnd=(k,x)=>k!=='down'||x>=705?0:x<530?-LAND:-LAND+30*(1+Math.floor((x-530)/35));
 const DAY=()=>{const h=new Date().getHours();return h>6&&h<19?1:0};
 // The flat drawing of a piece of furniture, from the same list of shapes as the 3D one
-function furnFlat(n){const L=[...(window.FURN[n]||[])].sort((a,b)=>a[3]+a[6]/2-b[3]-b[6]/2);for(const [k,x,y,z,w,h,d,c,r] of L){const l=Math.min(w,h)>14?3:Math.min(w,h)>8?1.5:0;if(k==='s')E(x,-y,w/2,h/2,c,l);else if(k==='c'&&w!==d)P(`M${x-w/2} ${-y-h/2} H${x+w/2} L${x+d/2} ${-y+h/2} H${x-d/2}Z`,c,l);else R(x-w/2,-y-h/2,w,h,Math.min(r||2,w/2,h/2),c,l)}}
+function furnFlat(n){shapesFlat(window.FURN[n]||[])}
+function shapesFlat(S1){const L=[...S1].sort((a,b)=>a[3]+a[6]/2-b[3]-b[6]/2);for(const [k,x,y,z,w,h,d,c,r] of L){const l=Math.min(w,h)>14?3:Math.min(w,h)>8?1.5:0;if(k==='s')E(x,-y,w/2,h/2,c,l);else if(k==='c'&&w!==d)P(`M${x-w/2} ${-y-h/2} H${x+w/2} L${x+d/2} ${-y+h/2} H${x-d/2}Z`,c,l);else R(x-w/2,-y-h/2,w,h,Math.min(r||2,w/2,h/2),c,l)}}
 // (drawn once at the size needed, then reused)
 const flats=new Map();function furnPic(n){const k=g.getTransform().a,id=n+k.toFixed(2);let c=flats.get(id);if(!c){if(flats.size>60)flats.clear();const w=460,h=360,G=g;c=document.createElement('canvas');c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);g=c.getContext('2d');g.scale(k,k);g.translate(w/2,h-20);try{furnFlat(n)}finally{g=G}flats.set(id,c)}g.drawImage(c,-230,-340,460,360)}
 const furn=n=>spr('h-'+n)||furnPic(n);

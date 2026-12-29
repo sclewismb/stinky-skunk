@@ -106,13 +106,25 @@ The top button on the track screen: the five tracks in a row (`gpGo()`), points 
 ## The yard and its games
 The Yard button on the pet screen opens `yard`: a drawn garden where you tap what to play (`YARD` lists the spots). All of it sits between the `yard games start` and `yard games end` comments in `index.html`. Nobody can lose any of these games.
 - Yard layout: `YF` (fence) and `YT` (things in it), in feet. Keep it rough and made for play: never add an address, street, town, real measurements or photos.
-- Gold mine: `camp` (upgrades `UP`, the golden trash shelf) -> `mine`. Seen from above. `digMine(n)` builds a level and always leaves a dry way to the chest; `ZONE` has the looks; `light()` draws the dark and the helmet lamp. With no hearts left he just goes back to the start. Three silly monsters live there (`MON`, `monsters()`): a zombie, a skeleton that throws bones and a spider that dashes. There is one in every room but the first; facing one bonks it, and it pops into gold. Brooks asked for these three only. Keep them goofy, never scary, and our own designs.
+- Gold mine: `camp` (level, upgrades `UP`, golden trash shelf), `levels` (the map) and `mine`. See below.
 - Mower (`mow`) and ice machine (`ice`) are the same code, `Clean`: a top layer is rubbed off a clean one, and `m.st` keeps track of the squares. Let go and it drives itself (`cleanPath()`), so it always finishes.
 - `hockey`: one or two players, first to 5 (`GOALS`). Positions are `l` along the ice and `c` across; `place()` turns them into the screen. A finger belongs to the half it first touched. A puck nobody plays goes back to the middle. No real team names, logos or adverts.
 - `stick()` is the shared thumb stick (or arrow keys), `stand3()` draws him facing any of 16 ways, `endCard()` is the finish card, `pic()` draws a model or its simple version in `PLAIN`.
 - A job in `warm` can run after the player has left that game, so it must not read `m`. Reading it once froze the game.
 - Models are in `props3d.js`: `y-...` from above (`y-mow` and `y-zam` have 16 directions), `u-...` upright, `gt0` to `gt8` golden trash.
 - Test: `python tests/yard.py`.
+
+### The gold mine
+Seen from above, in the dark. Brooks first asked for three monsters only, then for many more levels, more variety, different bad guys and a bit harder. 50 levels: 10 caves (`ZONE`) of 5. It carries on after 50, starting from the first cave with tougher bad guys.
+- `ZONE` row: colours, `foes` (who lives there), `boss`, `mix` (what fills the rooms), `open` (how often two rooms become one), `ice` (slippery), `vent` (holes that puff on and off). `DECO` draws small things on its floor.
+- Each cave has the same five jobs in order (`JOBS`, `jobOf`): find the chest, find the key, 3 stars, bonk everyone, boss. The chest stays locked until `open()` says so. If nobody has been bonked for a minute on "bonk everyone", it opens anyway, so he can never be stuck.
+- `digMine(n)` builds a level and must always leave a dry way to everything needed.
+- Bad guys: one row in `MON` each (speed, bonks needed, how far they see, `atk` dash or throw), special behaviour in `monsters()`. They show a ! before attacking. The first three have their own models; the rest are lists of shapes in `FOES` (`props3d.js`), used for the 3D, block and flat versions, so a new one needs a row in `FOES`, one in `MON` and its name in a `ZONE`. Goofy, never scary, our own designs.
+- Bosses are the same models, bigger, with a crown. They stay hurt when he goes back to the start, so everyone beats them in the end.
+- No hearts left: back to the start, and up to 10 gold drops where he was. Nothing else is lost.
+- Stars: 1 for finishing, 1 for never going back to the start, 1 for being hit less than twice. Kept in `mine.st`; `mine.at` is the level picked, `mine.lvl` the furthest reached.
+- How hard it is: number of bad guys in `digMine`, their toughness and speed in `foe()`.
+- Test: `python tests/mine.py`, then `python tests/mine.py walk 1 17` (and 18 34, 35 51), which prints how often a robot is hit in each level. The robot never dodges; it goes back to the start 0 to 2 times on most levels. Keep it about there.
 
 ## The house you walk around in
 `home` opens from My house on the pet screen and the door in the yard. All of it sits between the `the house start` and `the house end` comments in `index.html`. It is separate from `house`, the room grid used in a level.
@@ -151,7 +163,7 @@ The Yard button on the pet screen opens `yard`: a drawn garden where you tap wha
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, pick, boot, lamp, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
