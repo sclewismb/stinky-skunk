@@ -45,9 +45,9 @@ addEventListener('resize',size);
 /* ---------- save ---------- */
 // The look: 'block' (everything is cubes) or 'fluffy'. Read before anything is built; changing it reopens the game.
 let BLK=true;try{BLK=(JSON.parse(localStorage.getItem('stinky-skunk'))||{}).look!=='fluffy'}catch(e){}if(BLK)K='#221d1a';
-let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,quiet:false,road:{},need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},cups:[0,0,0,0],mine:{lvl:1,at:0,pick:0,boot:0,lamp:0,heart:0,st:{},got:[]},seen:0};
+let sv={look:'block',lvl:1,coins:0,step:0,own:[],wear:{hat:'',face:'',body:'',fur:'black',who:'brooks'},other:null,mute:false,quiet:false,road:{},snack:{have:{},ate:[]},need:{food:.55,loo:.8,clean:.7,nap:.9,fun:.6},kart:{},cups:[0,0,0,0],mine:{lvl:1,at:0,pick:0,boot:0,lamp:0,heart:0,st:{},got:[]},seen:0};
 function load(d){if(!d)try{d=JSON.parse(localStorage.getItem('stinky-skunk'))}catch(e){}
-  if(d&&d.lvl)sv={...sv,...d,wear:{...sv.wear,...d.wear},need:{...sv.need,...d.need},mine:{...sv.mine,...d.mine}};
+  if(d&&d.lvl)sv={...sv,...d,wear:{...sv.wear,...d.wear},need:{...sv.need,...d.need},mine:{...sv.mine,...d.mine},snack:{...sv.snack,...d.snack}};
   if(!NAMES[sv.wear.who])sv.wear.who='brooks';KID=NAMES[sv.wear.who];
   if(sv.seen)drain(Math.max(0,Date.now()-sv.seen)/20000,.3)}
 // Swap between Brooks and Dadda. Each keeps his own clothes; coins and progress are shared.
@@ -205,7 +205,7 @@ const bar=(x,y,w,p,c)=>{R(x,y,w,20,10,K);if(p>.02)R(x+3,y+3,Math.max(14,(w-6)*cl
 
 /* ---------- input + scenes ---------- */
 const down=new Map(),keys={};let S={},wipe=0;
-function go(n){free=null;hush();fx=[];msg='';down.clear();const was=scene;scene=n;if((n==='race')!==(was==='race')){under.style.display=n==='race'?'block':'none';if(lt())size()}wipe=.35;S[n].init&&S[n].init();save()}
+function go(n){free=null;hush();fx=[];msg='';down.clear();const was=scene;scene=n;if(was==='snack'&&n!=='snack'){warm=warm.filter(w=>!String(w[1]).startsWith('h-fd-'));for(const k of[...pics.keys()])if(k.startsWith('h-fd-'))pics.delete(k)}if((n==='race')!==(was==='race')){under.style.display=n==='race'?'block':'none';if(lt())size()}wipe=.35;S[n].init&&S[n].init();save()}
 const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/sc,y:(e.clientY-r.top)/sc}};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus();try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(x){}
   const p=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}
@@ -215,7 +215,7 @@ cv.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return
 let woke=0;cv.addEventListener('pointerup',()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume();if(!woke){woke=1;if(!speechSynthesis.speaking)speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}}catch(x){}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();save()}});
 for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>down.delete(e.pointerId));
-addEventListener('keydown',e=>{keys[e.key]=1;if(/^Arrow| /.test(e.key))e.preventDefault();if(e.repeat)return;if(e.key===' '&&scene==='street')S.street.spray();if(scene==='race')S.race.key(e.key);if(e.key==='Enter'){const b=B.find(b=>b.main);b&&b.fn()}});
+addEventListener('keydown',e=>{keys[e.key]=1;if(/^Arrow| /.test(e.key))e.preventDefault();if(e.repeat)return;if(e.key===' '&&scene==='street')S.street.spray();if(scene==='race')S.race.key(e.key);if(scene==='snack'&&/^Arrow[LR]/.test(e.key))S.snack.turn(e.key==='ArrowLeft'?-1:1);if(e.key==='Enter'){const b=B.find(b=>b.main);b&&b.fn()}});
 addEventListener('keyup',e=>{delete keys[e.key]});
 const finger=()=>[...down.values()].find(p=>!p.ui);
 function top(home){if(home==='pet'&&from==='home')home='home';R(10,10,96,38,19,'#fff',4);coin(30,29);T(sv.coins,48,30,21,K,'left');
@@ -379,7 +379,7 @@ S.eat={init(){S.end=0;m={f:FOOD.map((_,i)=>({k:i,x:W/2+(i%3-1)*100,y:H*.71+(i>2?
   up(dt){m.ch=Math.max(0,m.ch-dt);for(const f of m.f)if(f.s>0&&f.s<1){f.s+=dt*2.4;if(f.s>=1){f.s=2;m.n++;m.ch=.6;snd.eat();word(W/2,H*.2,pick(['Yum!','Nom nom!','Burp!','More!']));puff(W/2,H*.37,8,'#ffe37a',100,6);if(m.n===6)done('All gone! Burp!')}}endTick(dt)},
   draw(){room('#ffd27a','#d99a4e',0,[[W/2-70,70,140,110,1]]);if(!S3){R(W/2-70,70,140,110,10,'#8fd6ff',6);P(`M${W/2} 70 V180 M${W/2-70} 125 H${W/2+70}`,'',6)}const sw=m.n*.03;at(W/2,H*.45,1,()=>g.scale(1,1));skunk(W/2,H*.43,2+sw,{eat:m.ch>0||m.f.some(f=>f.s>.4&&f.s<1)});
     if(S3){planks(-10,H*.63,W+20,H*.4,10);R(-10,H*.63,W+20,14,7,fall(H*.63,14,'#f0b988','#b97743'))}else{R(-10,H*.63,W+20,H,14,'#b8652d',5);R(-10,H*.63,W+20,16,8,'#d98244',4)}
-    for(const f of m.f){if(f.s>1)continue;const e=f.s,x=f.x+(W/2-f.x)*e,y=f.y+(H*.39-f.y)*e-sin(e*Math.PI)*70;if(!e)at(f.x,f.y+16,1,()=>spr('plate')||E(0,2,40,12,'#fff',4));at(x,y+(e?0:sin(t*4+f.k)*3),1.5*(1-e*.5),FOOD[f.k],e*4)}top('pet');tellBar()}};
+    for(const f of m.f){if(f.s>1)continue;const e=f.s,x=f.x+(W/2-f.x)*e,y=f.y+(H*.39-f.y)*e-sin(e*Math.PI)*70;if(!e)at(f.x,f.y+16,1,()=>spr('plate')||E(0,2,40,12,'#fff',4));at(x,y+(e?0:sin(t*4+f.k)*3),1.5*(1-e*.5),FOOD[f.k],e*4)}if(free)btn(10,60,112,46,'Buy food','#3fae49',()=>go('snack'),21);top('pet');tellBar()}};
 
 /* scrubbing games: bath, wash, shower */
 const onBody=n=>Array.from({length:n},(_,i)=>{const h=i%2,a=rnd(0,TAU),r=Math.sqrt(Math.random());return{x:W/2+cos(a)*r*(h?48:62),y:H*.43+(h?48+sin(a)*r*52:-62+sin(a)*r*50),l:1,r:rnd(13,21)}});
@@ -1781,7 +1781,7 @@ down:{w:3400,at:x=>x<530?'Upstairs':x<2110?'Lounge':'Kitchen',
     bb(582,-32,60,70,h=>{h.toss(()=>pic('y-nut'),582,-40,{vy:-260});h.say(582,-90,'Squeak!');beep(1900,.12,'sine',2500,.07)},{i:1}),bb(800,-335,110,150,h=>{h.say(790,-440,'Woof!');beep(300,.09,'square',160,.1);beep(280,.12,'square',140,.1,.16);h.love(790,-330)}),
     bb(800,-85,150,170,h=>h.jump(2,60,52),{n:'Sit',ly:-196}),bb(985,-140,250,270,()=>homeVisit('video'),{n:'Watch TV',ly:-290}),bb(1222,-318,74,220,h=>h.pose(1222)),bb(1150,-230,80,130,()=>flip('lamp')),bb(1120,-10,190,90,h=>h.jump(5,190,40),{n:'Jump!',d:119,ly:-66}),bb(1400,-70,420,140,h=>h.jump(4,80,58),{n:'Bounce',ly:-160,free:1}),bb(1450,-CEIL+20,150,90,()=>{flip('disco');if(HON('disco')){say('Disco time!');m.dance=6}},{i:1}),bb(1681,-292,200,210,()=>flip('bl')),
     bb(1845,-330,92,120,h=>h.pose(1845)),bb(1845,-130,120,120,()=>flip('cand')),bb(1975,-160,142,320,h=>h.enter('road',FR.house.x-100),{n:'Go outside',door:0}),bb(2140,-250,130,190,h=>{h.toss(()=>TRASH[4](),2140,-250);h.say(2140,-350,'Swish!');snd.rub()}),bb(2349,-300,160,150,()=>flip('bd')),bb(2345,-80,300,170,()=>homeVisit('eat'),{n:'Eat',ly:-206}),
-    bb(2532,-50,60,110,h=>{h.toss(()=>TRASH[0](),2532,-90);h.say(2532,-140,'Yummy bin!');fill('food',.05);snd.eat()}),bb(2632,-150,130,300,h=>h.snack(),{n:'Snack',ly:-318}),bb(2736,-172,50,50,h=>{h.toss(()=>FOOD[0](),2736,-190);h.say(2736,-230,'Cookie!');fill('food',.05);snd.eat()}),bb(2935,-215,90,120,()=>homeVisit('wash'),{n:'Wash hands',ly:-300}),
+    bb(2532,-50,60,110,h=>{h.toss(()=>TRASH[0](),2532,-90);h.say(2532,-140,'Yummy bin!');fill('food',.05);snd.eat()}),bb(2632,-150,130,300,()=>{go('snack');from='home'},{n:'Buy food',ly:-318}),bb(2736,-172,50,50,h=>{h.toss(()=>FOOD[0](),2736,-190);h.say(2736,-230,'Cookie!');fill('food',.05);snd.eat()}),bb(2935,-215,90,120,()=>homeVisit('wash'),{n:'Wash hands',ly:-300}),
     bb(3056,-336,122,84,h=>{beep(900,.5,'sine',900,.05);beep(1400,.2,'sine',1400,.07,.5);for(let i=0;i<9;i++)h.toss(()=>{E(0,0,8,8,'#fff6d8',2);E(6,-4,6,6,'#ffeeb0',2)},3056,-330,{vx:rnd(-190,190),vy:rnd(-420,-200)});h.say(3056,-400,'Popcorn!')}),bb(3042,-70,108,146,h=>{flip('oven');if(HON('oven'))h.say(3042,-170,'So warm!')}),
     ...[0,1,2].map(i=>bb(2830+i*100,-385,70,80,()=>flip('p'+i),{i:1})),bb(3318,-150,132,300,h=>{for(let i=0;i<7;i++)h.toss(()=>TRASH[4](),3318,-120,{vx:rnd(-330,-20),vy:rnd(-430,-160)});h.say(3318,-330,'Sock attack!');beep(500,.4,'triangle',120,.1)},{n:'Laundry',door:0})]},
 beda:{w:1610,at:()=>OWNER+"'s room",
@@ -2029,7 +2029,6 @@ S.home={rooms:HOME,
   love(x,y){snd.tap();const q=this.scr(x,y);for(let i=0;i<6;i++)fx.push({x:q[0]+rnd(-30,30),y:q[1]+rnd(-20,20),vx:rnd(-25,25),vy:rnd(-90,-50),h:1,r:rnd(.8,1.4),l:1.2,m:1.2});m.happy=1.4},
   jump(n,h,up){m.hop={n,h,up,k:0};fill('fun',.06);say(pick(['Boing!','Wheee!','Yippee!']))},
   pose(x){m.happy=1.6;this.say(x,-420,pick(['Handsome!','Looking good!','Hello me!','So stinky!']));beep(1200,.25,'sine',2000,.06);const q=this.scr(x,-318);puff(q[0],q[1],12,'#fff',110,6)},
-  snack(){const i=rnd(0,6)|0;m.fridge=1.3;m.eat={i,k:0};beep(180,.12,'square',120,.06)},
   use(o){m.goal=null;if(o.door!==undefined){const q=o.dr;m.door=q?{x:q[0],y:q[1],w:q[2],h:q[3],k:0,f:o.f}:{x:o.dx||o.x,y:o.door,w:o.w>200?120:o.w,h:Math.min(318,o.h-(o.w>200?0:2)),k:0,f:o.f};beep(220,.25,'triangle',330,.08);return}this.run(o)},
   run(o){const k=hm.room;o.f(this);foundIt(o,k)},
   walkTo(o){if(m.door)return;m.hop=null;if(o.i){this.run(o);return}m.goal={x:clamp(o.dx||o.x,30,HOME[hm.room].w-30),d:o.d||50,o}},
@@ -2070,6 +2069,46 @@ S.home={rooms:HOME,
     this.hud(r)},
   hud(r){top('pet');plaque(r.at(m.x),W/2,72,22);if(hm.room==='road'||FR[hm.room]){const k=hm.room,a=k==='road'?PALS.filter(donePal).length:got(k).length,b=k==='road'?PALS.length:goals(k);star(26,72,12,'#ffe14d',3);T(a+'/'+b,46,73,21,'#fff','left',6);if(k==='road')roadBar(this)}else if(hm.lit.length){at(28,72,.8,TRASH[1]);T(hm.all-hm.lit.length+'/'+hm.all,48,73,21,'#fff','left',6)}if(m.age<6)tellBar(H-(hm.room==='road'?104:34))}};
 /* ==== the house end ==== */
+/* ==== the food shelf start ==== */
+/* ---------- the kitchen: press the arrows, buy a food, feed him ---------- */
+// One row per food: [picture in FURN, name, price, what it does to him, a colour for the crumbs]. The first is free, so there is always something to eat.
+const SNK=[['fd-peel','Banana peel',0,'toot','#e8cf5a'],['fd-pizza','Pizza',4,'burp','#eac04f'],['fd-pop','Ice pop',3,'cold','#8fd0dc'],['fd-taco','Sock taco',5,'toot','#edc46c'],['fd-melon','Melon',2,'hop','#d9583f'],['fd-dog','Hot dog',3,'burp','#b5522f'],['fd-star','Star cookie',2,'hop','#d9a24a'],['fd-chili','Hot chili',5,'hot','#a8391f'],['fd-cheese','Stinky cheese',3,'toot','#e8cf5a'],['fd-pretz','Pretzel',2,'hop','#c08040'],['fd-worm','Worm noodles',4,'burp','#d99a7a'],['fd-coco','Coconut',4,'hop','#f7f4ea'],['fd-beans','Beans',3,'toot','#b5602f'],['fd-mal','Marshmallow',2,'hop','#f7f3e8'],['fd-soup','Slime soup',4,'burp','#8fce3a'],['fd-rock','Rocket pop',5,'cold','#d8703a'],['fd-mega','Mega burger',6,'burp','#e2ae66']];
+let snkAt=0; // the food he looked at last
+const inFridge=k=>sv.snack.have[k]||0;
+S.snack={z:1.3,all:()=>SNK,
+  init(){m={i:snkAt,dx:0,l:0,mx:0};tell('Press the arrows!');if(S3&&M3)for(let i=SNK.length-1;i>=0;i--)warm.push(['spr',['h-'+SNK[(snkAt+i)%SNK.length][0],0],this.z])},
+  cy:()=>H*.6,ax:()=>Math.min(W*.38,230),
+  turn(d){if(m.eat)return;m.i=snkAt=(m.i+d+SNK.length)%SNK.length;m.dx=d*190;m.no=0;msg='';beep(d>0?520:440,.07,'square',d>0?700:330,.06);say(SNK[m.i][1])},
+  // the big green button, or a tap on the food: buy it, then eat it
+  press(){if(m.eat)return;const [k,n,c]=SNK[m.i];if(!c||inFridge(k)){m.eat={k:0,b:0,i:m.i};if(c)sv.snack.have[k]--;m.l=0;msg='';save();return}
+    if(sv.coins<c){m.no=2.2;beep(200,.25,'square',140,.07);say('Not enough coins. The banana peel is free!');return}sv.coins-=c;sv.snack.have[k]=inFridge(k)+1;m.pop=.5;msg='';beep(988,.08,'square',988,.07);beep(1319,.22,'square',1319,.07,.09);puff(W/2,this.cy()-20,12,'#ffe14d',150,7);say('You bought '+n+'! Now eat it!');save()},
+  tap(p){const y=this.cy();if(Math.abs(p.x-W/2)<78&&Math.abs(p.y-y+20)<92)this.press();else if(Math.hypot(p.x-W/2,p.y-H*.36)<110&&!m.eat){m.hop=.45;snd.pop();word(p.x,p.y-30,pick(['Feed me!','Hungry!','Hee hee!']),'#ffe14d')}},
+  up(dt){for(const k of['no','pop','hop'])if(m[k]>0)m[k]-=dt;if(m.l>0&&(m.l-=dt)<=0)m.fx='';m.dx*=Math.max(0,1-dt*11);
+    const e=m.eat;if(!e)return;e.k+=dt*1.5;const b=Math.min(3,Math.floor((e.k-.55)/.42)+1);if(e.k>.55&&b>e.b){e.b=b;snd.eat();puff(W/2,H*.4,9,SNK[e.i][4],120,6);if(b<3)word(W/2+rnd(-60,60),H*.27,pick(['Nom!','Munch!','Chomp!']),'#ffe14d')}if(e.b>=3)this.ate(e.i)},
+  ate(i){const [k,n,,f]=SNK[i],y=H*.18,L=sv.snack.ate,sp=(s,c='#ffe14d')=>word(W/2,y,s,c);m.eat=null;m.fx=f;m.l=2;fill('food',.25);fill('fun',.03);
+    if(f==='cold'){sp('Brrr! So cold!','#8fdcff');beep(1500,.6,'sine',1900,.05)}if(f==='hot'){sp('HOT HOT HOT!','#ffb0a0');beep(120,1.2,'sawtooth',60,.1)}if(f==='toot'){sp('Pffft! Oops!','#d9ff5c');fart(1);puff(W/2+80,H*.48,14,'#a8c94a',140,12)}if(f==='burp'){sp('BUUURP!','#d9ff5c');beep(120,.9,'sawtooth',55,.14);puff(W/2,H*.38,12,'#b8e04a',160,11)}if(f==='hop'){sp('Yum yum yum!');beep(300,.2,'triangle',800,.1);beep(300,.2,'triangle',900,.1,.35)}
+    if(!L.includes(k)){L.push(k);word(W/2,H*.24,'New food! '+L.length+'/'+SNK.length,'#8fd8ff');if(L.length===SNK.length){sv.coins+=30;snd.win();word(W/2,H*.3,'Tried them all! +30');say('You tried every food, '+KID+'!');for(let j=0;j<6;j++)puff(rnd(40,W-40),rnd(120,H*.55),9,pick(['#ffe14d','#58cf65','#45a5ff']),150,8)}}save()},
+  // our kitchen, close up
+  paint(o){const z=Math.max(W/900,1.05),v={top:H/z,bot:200,h:H/z+200,w:W/z,z};o.G.save();o.G.translate(W/2,this.cy()+40);o.G.scale(z,z);o.G.translate(-2912,0);HOME.down.paint(o,v);o.G.restore();
+    const y=this.cy()+26;o.box(0,y,W,H-y,0,'#6b4a2e');boards(o,0,y+18,W,H-y,'#8a6238');o.box(0,y+18,W,14,0,'rgba(20,10,0,.3)');o.box(-10,y-26,W+20,46,6,o.lin(0,y-26,0,y+20,'#d8b98a','#b98d58'));o.box(0,y+16,W,5,0,'#7a5632')},
+  draw(){warmUp();const y=this.cy(),[k,n,c]=SNK[m.i],own=inFridge(k),e=m.eat,f=m.fx,ax=this.ax();backdrop('snack',o=>this.paint(o));
+    // he stands behind the counter
+    const hop=f==='hop'?Math.abs(sin(m.l*7))*34:m.hop>0?sin(m.hop/.45*Math.PI)*28:0,sh=f==='cold'?sin(t*60)*4:0,s=2.1,sy=y+8-64*s-hop;g.save();g.beginPath();g.rect(0,0,W,y);g.clip();skunk(W/2+sh,sy,s,{eat:e&&e.k>.35&&(e.k*4%1)<.6,happy:f==='hop'||f==='burp',blush:f==='toot'||f==='hot',talk:f==='hot'?1:f==='burp'?.7:f==='toot'?.35:e?.2:0,shut:f==='cold',up:f==='hop',look:[clamp(-m.dx/120,-1,1),e?.2:.8]});g.restore();
+    if(f==='hot')for(let i=0;i<12;i++){const a=(t*2.2+i/12)%1,d=i%2?1:-1;E(W/2+d*a*(30+i*9),sy+4*s+a*50,9+a*26,8+a*22,i%3?`rgba(238,122,42,${1-a})`:`rgba(255,205,70,${1-a})`)}
+    if(f==='cold')for(let i=0;i<14;i++){const a=(t*.7+i/14)%1;R(W/2-110+spot(i,1)*220,sy-110+a*200,7,7,2,`rgba(235,248,255,${1-a})`)}
+    // the plate, and the food on it
+    at(W/2,y+18,1.75,()=>spr('plate')||E(0,2,40,12,'#fff',4));
+    const pop=m.pop>0?1+sin(m.pop/.5*Math.PI)*.25:1;if(!e)at(W/2+m.dx,y+17+(own||!c?-Math.abs(sin(t*3))*7:0),this.z*pop*(1-Math.min(.5,Math.abs(m.dx)/400)),()=>furn(k));
+    else{const q=Math.min(1,e.k/.5),zz=this.z*[1,.74,.46,0][e.b];at(W/2,y+17+(sy+34-y-13)*q,Math.max(.01,zz*(1-q*.15)),()=>furn(SNK[e.i][0]),sin(e.k*20)*.06)}
+    if(own>1)plaque('x'+own,W/2+72,y-60,22);
+    // arrows
+    for(const d of[-1,1]){const x=W/2+d*ax,yy=y-6,b=[...down.values()].some(p=>Math.abs(p.x-x)<48&&Math.abs(p.y-yy)<48)?4:0,w=calm||m.eat?0:sin(t*3)*4*d;g.globalAlpha=e?.45:1;E(x,yy+6,42,42,K);E(x,yy+b,42,42,'#4d9b3a',4);at(x+w,yy+b,1,()=>P('M-12 -20 L19 0 L-12 20Z','#fff',3.5),d<0?Math.PI:0);g.globalAlpha=1;B.push({x:x-50,y:yy-50,w:100,h:104,fn:()=>this.turn(d)})}
+    T(n,W/2,y+72,Math.min(38,(W-30)/n.length*1.7),'#ffe14d','center',10);const w=Math.min(W-40,300),by=y+104;
+    if(m.no>0){R(W/2-w/2,by,w,66,18,'#80532c',4);T('Not enough coins!',W/2,by+34,24,'#fff','center',7)}else{btn(W/2-w/2,by,w,66,e?'Nom nom nom!':c&&!own?'':'Eat!',e?'#80837f':c&&!own?'#3fae49':'#d07a2a',()=>this.press(),34,1);if(c&&!own&&!e){T('Buy',W/2-20,by+34,34,'#fff','right',8);coin(W/2+16,by+33,15);T(c,W/2+40,by+35,34,'#fff','left',8)}}
+    // every food, small: gold once he has tried it
+    for(let i=0;i<SNK.length;i++){const x=W/2+(i-(SNK.length-1)/2)*19,yy=by+90;i===m.i?R(x-8,yy-8,16,16,5,'#fff',3):0;E(x,yy,5.5,5.5,sv.snack.ate.includes(SNK[i][0])?'#ffe14d':'#4a3726',2)}
+    top('pet');star(26,72,12,'#ffe14d',3);T(sv.snack.ate.length+'/'+SNK.length,46,73,21,'#fff','left',6);if(msg)tellBar(H-28)}};
+/* ==== the food shelf end ==== */
 /* dress up */
 let back='title',tab='hat';
 S.closet={init(){m={y:0}},up(dt){m.y=Math.max(0,m.y-dt)},draw(){if(BLK&&S3)room('#ffb0d6','#d86aa6');else{g.fillStyle='#ffb8d9';g.fillRect(0,0,W,H)}if(!BLK||!S3)for(let i=0;i<W/50;i+=2){g.fillStyle='#ffa6cf';g.fillRect(i*50,0,50,H)}

@@ -150,6 +150,13 @@ The Games machine in the yard opens `arcade`, a menu of five games (`ARC`), betw
 - Keep the layout and sizes made for play. Never add an address, real measurements, photos or family details, here or in comments.
 - Test: `python tests/home.py`.
 
+## Buying food in the kitchen
+`snack` opens from the fridge in the walk-around kitchen (`Buy food`) and from the `Buy food` button on the eating screen when that was opened from the pet screen or the house. Brooks asked for it: press an arrow to see different foods, buy one, and he eats it. It sits between the `the food shelf start` and `the food shelf end` comments in `index.html`.
+- `SNK` has one row per food: picture, name, price, what it does to him (`toot`, `burp`, `cold`, `hot`, `hop`), crumb colour. A new food needs a row there and its shapes in `FURN` (`props3d.js`, `fd-...`), used for the 3D, block and flat looks.
+- The first food is free, so he can always eat something. Keep one that is.
+- `sv.snack.have` is what he has bought and not eaten, `sv.snack.ate` the foods he has tried. Trying them all pays 30 once. Don't rename a picture id, or it is forgotten.
+- Test: `python tests/snack.py`, or with `tall`, `wide` or `flat` for one shape.
+
 ## The road of houses
 `Our road` on the pet screen, and the front door of the house, lead to a road with our house in the middle and six neighbours. It sits between the `the road start` and `the road end` comments in `index.html`, and is built on the walk-around house: `road` and each neighbour's home are more rooms in `HOME`.
 - `FR` has one row per house: where it stands, `ex` (paints the outside), `dr` (its front door), `who` (who lives there). Tap a house, or its picture in the bar at the bottom (`roadBar()`), and he goes in.
@@ -187,7 +194,7 @@ The Games machine in the yard opens `arcade`, a menu of five games (`ARC`), betw
 | Video | A row in `VID` and a branch in `S.video.draw` |
 
 ## Save data
-Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, arc{maze, hop, zoom, fly, slide: {lvl, at, st{level: stars}}}, road{house: [surprises found], won}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
+Stored in `localStorage` under `stinky-skunk`: `{lvl, coins, step, own[], wear{hat,face,body,fur,who}, other, mute, quiet, need{food,loo,clean,nap,fun}, kart{track: best place}, mine{lvl, at, pick, boot, lamp, heart, st{level: stars}, got[golden trash]}, arc{maze, hop, zoom, fly, slide: {lvl, at, st{level: stars}}}, road{house: [surprises found], won}, snack{have{food: how many}, ate[foods tried]}, cups[gold, silver, bronze, stinky], gp{i, duo, pts, last} (only during a Grand Prix), look, duo, seen}`. `step` 0 is the street, 1 to 7 the rooms. Don't rename the key or existing item ids, or saved clothes and progress are lost.
 
 Per-frame effects belong in `up(dt)` and must use `dt`, so they run the same on 120 Hz screens.
 
